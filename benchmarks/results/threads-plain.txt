@@ -1,0 +1,4 @@
+$ docker run --rm --cpus=2 rightthreads-bench python show_threads.py
+os.cpu_count()         8
+NumPy BLAS threads     8
+PyTorch intra-op       8

@@ -1,0 +1,7 @@
+# rightthreads as the entry point of an image: every command the container
+# is given starts with the thread variables set. Build after rightthreads-bench:
+#
+#   docker build -f benchmarks/Dockerfile.entrypoint -t rightthreads-entrypoint benchmarks
+FROM rightthreads-bench
+ENTRYPOINT ["rightthreads", "run", "--"]
+CMD ["python", "show_threads.py"]

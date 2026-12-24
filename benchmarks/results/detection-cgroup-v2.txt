@@ -1,0 +1,71 @@
+kernel Linux 6.12.121+deb13-arm64, /sys/fs/cgroup is cgroup2fs, 8 CPUs
+docker 26.1.5+dfsg1, cgroup v2, systemd driver, cpuset support true
+source in the image ec0bb75c3c0494b748c070c07d996aa61316bc4f5303d86609d1bf9852e61637
+source on the host  ec0bb75c3c0494b748c070c07d996aa61316bc4f5303d86609d1bf9852e61637
+
+Docker containers
+ok  expected 8  docker run --rm rightthreads-bench rightthreads report --no-libraries
+      Usable: 8 CPUs (the whole machine, no lower limit found)
+ok  expected 2  docker run --rm --cpus=2 rightthreads-bench rightthreads report --no-libraries
+      Usable: 2 CPUs (cgroup v2 quota of 2 CPUs on a machine with 8)
+ok  expected 2  docker run --rm --cpus=1.5 rightthreads-bench rightthreads report --no-libraries
+      Usable: 2 CPUs (cgroup v2 quota of 1.5 CPUs, rounded up, on a machine with 8)
+ok  expected 1  docker run --rm --cpus=0.5 rightthreads-bench rightthreads report --no-libraries
+      Usable: 1 CPU (cgroup v2 quota of 0.5 CPUs, rounded up, on a machine with 8)
+ok  expected 8  docker run --rm --cpus=7.5 rightthreads-bench rightthreads report --no-libraries
+      Usable: 8 CPUs (cgroup v2 quota of 7.5 CPUs, rounded up, on a machine with 8)
+ok  expected 3  docker run --rm --cpu-quota=150000 --cpu-period=50000 rightthreads-bench rightthreads report --no-libraries
+      Usable: 3 CPUs (cgroup v2 quota of 3 CPUs on a machine with 8)
+ok  expected 2  docker run --rm --cpus=2 --cgroupns=host rightthreads-bench rightthreads report --no-libraries
+      Usable: 2 CPUs (cgroup v2 quota of 2 CPUs on a machine with 8)
+ok  expected 2  docker run --rm --cpus=2 --cgroupns=private rightthreads-bench rightthreads report --no-libraries
+      Usable: 2 CPUs (cgroup v2 quota of 2 CPUs on a machine with 8)
+ok  expected 2  docker run --rm --cpus=2 -v /sys/fs/cgroup:/host/sys/fs/cgroup:ro rightthreads-bench rightthreads report --no-libraries
+      Usable: 2 CPUs (cgroup v2 quota of 2 CPUs on a machine with 8)
+ok  expected 2  docker run --rm --cpus=2 --cgroupns=host -v /sys/fs/cgroup:/host/sys/fs/cgroup:ro rightthreads-bench rightthreads report --no-libraries
+      Usable: 2 CPUs (cgroup v2 quota of 2 CPUs on a machine with 8)
+ok  expected 2  docker run --rm --cpus=2 --cgroupns=host -v /sys/fs/cgroup:/sys/fs/cgroup:ro rightthreads-bench rightthreads report --no-libraries
+      Usable: 2 CPUs (cgroup v2 quota of 2 CPUs on a machine with 8)
+ok  expected 2  docker run --rm --cpus=2 --cgroupns=host -v /sys:/sys:ro rightthreads-bench rightthreads report --no-libraries
+      Usable: 2 CPUs (cgroup v2 quota of 2 CPUs on a machine with 8)
+In a private cgroup namespace such a mount hides the container's own quota, so all 8 CPUs and a note are expected:
+ok  expected 8  docker run --rm --cpus=2 --cgroupns=private -v /sys/fs/cgroup:/sys/fs/cgroup:ro rightthreads-bench rightthreads report --no-libraries
+      Usable: 8 CPUs (the whole machine, no lower limit found)
+      Note: The cgroup v2 mount at /sys/fs/cgroup starts above this process's cgroup, and the levels between them cannot be seen. Only the level the mount shows was read.
+ok  expected 8  docker run --rm --cpus=2 --cgroupns=private -v /sys:/sys:ro rightthreads-bench rightthreads report --no-libraries
+      Usable: 8 CPUs (the whole machine, no lower limit found)
+      Note: The cgroup v2 mount at /sys/fs/cgroup starts above this process's cgroup, and the levels between them cannot be seen. Only the level the mount shows was read.
+ok  expected 2  docker run --rm --cpus=2.5 rightthreads-bench rightthreads report --no-libraries --round down
+      Usable: 2 CPUs (cgroup v2 quota of 2.5 CPUs, rounded down, on a machine with 8)
+ok  expected 3  docker run --rm --cpus=2 -e PYTHON_CPU_COUNT=3 rightthreads-bench rightthreads report --no-libraries
+      Usable: 3 CPUs (PYTHON_CPU_COUNT is set)
+      Note: PYTHON_CPU_COUNT=3 is above the 2 CPUs of the cgroup quota, and is used because you set it.
+ok  expected 3  docker run --rm --cpuset-cpus=0-2 rightthreads-bench rightthreads report --no-libraries
+      Usable: 3 CPUs (cgroup v2 cpuset on a machine with 8)
+ok  expected 2  docker run --rm --cpuset-cpus=0,2-4 --cpus=2 rightthreads-bench rightthreads report --no-libraries
+      Usable: 2 CPUs (cgroup v2 quota of 2 CPUs on a machine with 8)
+
+On the host, in a systemd service
+ok  expected 8  env PYTHONPATH=src python3 -m rightthreads report --no-libraries
+      Usable: 8 CPUs (the whole machine, no lower limit found)
+ok  expected 2  sudo systemd-run --quiet --wait --pipe --same-dir -p CPUQuota=150% env PYTHONPATH=src python3 -m rightthreads report --no-libraries
+      Usable: 2 CPUs (cgroup v2 quota of 1.5 CPUs, rounded up, on a machine with 8)
+ok  expected 1  sudo systemd-run --quiet --wait --pipe --same-dir -p CPUQuota=30% env PYTHONPATH=src python3 -m rightthreads report --no-libraries
+      Usable: 1 CPU (cgroup v2 quota of 0.3 CPUs, rounded up, on a machine with 8)
+ok  expected 2  taskset -c 0-1 env PYTHONPATH=src python3 -m rightthreads report --no-libraries
+      Usable: 2 CPUs (scheduler affinity on a machine with 8)
+ok  expected 2  sudo systemd-run --quiet --wait --pipe --same-dir -p AllowedCPUs=0-1 env PYTHONPATH=src python3 -m rightthreads report --no-libraries
+      Usable: 2 CPUs (cgroup v2 cpuset on a machine with 8)
+
+A parent group with the tighter limit
+ok  expected 1  sudo systemd-run --quiet --wait --pipe --same-dir --slice=rightthreads-check.slice env PYTHONPATH=src python3 -m rightthreads report --no-libraries
+      Usable: 1 CPU (cgroup v2 quota of 1 CPU on a machine with 8)
+ok  expected 1  sudo systemd-run --quiet --wait --pipe --same-dir --slice=rightthreads-check.slice -p CPUQuota=300% env PYTHONPATH=src python3 -m rightthreads report --no-libraries
+      Usable: 1 CPU (cgroup v2 quota of 1 CPU on a machine with 8)
+ok  expected 1  docker run --rm --cgroup-parent=rightthreads-check.slice --cpus=4 --cgroupns=host rightthreads-bench rightthreads report --no-libraries
+      Usable: 1 CPU (cgroup v2 quota of 1 CPU on a machine with 8)
+A private cgroup namespace hides the parent, so the container's own 4 is expected:
+ok  expected 4  docker run --rm --cgroup-parent=rightthreads-check.slice --cpus=4 --cgroupns=private rightthreads-bench rightthreads report --no-libraries
+      Usable: 4 CPUs (cgroup v2 quota of 4 CPUs on a machine with 8)
+
+every case gave the expected count

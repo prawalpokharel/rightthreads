@@ -1,0 +1,2 @@
+$ docker run --rm -e MKL_NUM_THREADS=3 -e OMP_NUM_THREADS=5 rightthreads-bench python -c 'import torch; print(torch.get_num_threads(), torch.backends.mkl.is_available())'
+3 False

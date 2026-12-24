@@ -1,0 +1,512 @@
+Docker 26.1.5+dfsg1, Debian GNU/Linux 13 (trixie), kernel 6.12.122+deb13-arm64, aarch64, 8 CPUs, cgroup v2
+source ec0bb75c3c0494b748c070c07d996aa61316bc4f5303d86609d1bf9852e61637 (benchmarks/source_hash.py)
+
+=== rightthreads-bench
+3.12.16 aarch64
+8
+........................................................................ [  7%]
+........................................................................ [ 15%]
+........................................................................ [ 23%]
+........................................................................ [ 31%]
+.................................................s.s.................... [ 39%]
+........................................................................ [ 46%]
+........................................................................ [ 54%]
+.....................s.................................................. [ 62%]
+..........................................s............................. [ 70%]
+........................................................................ [ 78%]
+........................................................................ [ 86%]
+........................................................................ [ 93%]
+............................................s...........                 [100%]
+=========================== short test summary info ============================
+SKIPPED [1] tests/test_apply.py:3399: Python 3.12 and older ignore PYTHON_CPU_COUNT
+SKIPPED [1] tests/test_apply.py:3462: tensorflow is not installed
+SKIPPED [1] tests/test_detect.py:556: this user may enter any directory, as root may
+SKIPPED [1] tests/test_detect.py:1337: this user may read any file, as root may
+SKIPPED [1] tests/test_report.py:1054: tensorflow is not installed
+915 passed, 5 skipped in 697.40s (0:11:37)
+exit status 0
+=== rightthreads-bench --cpus=2
+3.12.16 aarch64
+2
+........................................................................ [  7%]
+........................................................................ [ 15%]
+........................................................................ [ 23%]
+........................................................................ [ 31%]
+.................................................s.s.................... [ 39%]
+........................................s............................... [ 46%]
+..........................s............................................. [ 54%]
+.....................s.................................................. [ 62%]
+..........................................s............................. [ 70%]
+........................................................................ [ 78%]
+........................................................................ [ 86%]
+........................................................................ [ 93%]
+............................................s...........                 [100%]
+=========================== short test summary info ============================
+SKIPPED [1] tests/test_apply.py:3399: Python 3.12 and older ignore PYTHON_CPU_COUNT
+SKIPPED [1] tests/test_apply.py:3462: tensorflow is not installed
+SKIPPED [1] tests/test_cli.py:247: this machine has a CPU limit
+SKIPPED [1] tests/test_cli.py:764: this machine has a CPU limit
+SKIPPED [1] tests/test_detect.py:556: this user may enter any directory, as root may
+SKIPPED [1] tests/test_detect.py:1337: this user may read any file, as root may
+SKIPPED [1] tests/test_report.py:1054: tensorflow is not installed
+913 passed, 7 skipped in 738.28s (0:12:18)
+exit status 0
+=== rightthreads-bench-tf --cpus=2
+3.12.16 aarch64
+2
+........................................................................ [  7%]
+........................................................................ [ 15%]
+........................................................................ [ 23%]
+........................................................................ [ 31%]
+............ss..sssss.....ssssssss.ssssssssssss.sss..................... [ 39%]
+........s.....................ss........s............................... [ 46%]
+..........................s..sss........................................ [ 54%]
+.....................s.................................................. [ 62%]
+..........................................s............................. [ 70%]
+........................................................................ [ 78%]
+........................................................................ [ 86%]
+......................................................s................. [ 93%]
+.............................................ss.........                 [100%]
+=========================== short test summary info ============================
+SKIPPED [1] tests/test_apply.py:2541: could not import 'numexpr': No module named 'numexpr'
+SKIPPED [1] tests/test_apply.py:2604: numexpr is not installed
+SKIPPED [1] tests/test_apply.py:2665: sklearn.cluster is not installed
+SKIPPED [1] tests/test_apply.py:2665: scipy.linalg is not installed
+SKIPPED [2] tests/test_apply.py:2665: torch is not installed
+SKIPPED [1] tests/test_apply.py:2665: numexpr is not installed
+SKIPPED [3] tests/test_apply.py:2764: numexpr is not installed
+SKIPPED [1] tests/test_apply.py:2791: torch is not installed
+SKIPPED [1] tests/test_apply.py:2843: torch is not installed
+SKIPPED [1] tests/test_apply.py:2871: torch is not installed
+SKIPPED [1] tests/test_apply.py:2971: numba is not installed
+SKIPPED [1] tests/test_apply.py:2989: numba is not installed
+SKIPPED [1] tests/test_apply.py:3079: numba is not installed
+SKIPPED [1] tests/test_apply.py:3079: torch is not installed
+SKIPPED [1] tests/test_apply.py:3079: numexpr is not installed
+SKIPPED [1] tests/test_apply.py:3079: pyarrow is not installed
+SKIPPED [1] tests/test_apply.py:3079: polars is not installed
+SKIPPED [1] tests/test_apply.py:3108: lightgbm is not installed
+SKIPPED [4] tests/test_apply.py:3158: sklearn is not installed
+SKIPPED [1] tests/test_apply.py:3190: pyarrow is not installed
+SKIPPED [1] tests/test_apply.py:3242: numba is not installed
+SKIPPED [1] tests/test_apply.py:3366: torch is not installed
+SKIPPED [1] tests/test_apply.py:3399: Python 3.12 and older ignore PYTHON_CPU_COUNT
+SKIPPED [1] tests/test_apply.py:3410: polars is not installed
+SKIPPED [1] tests/test_apply.py:3621: could not import 'onnxruntime': No module named 'onnxruntime'
+SKIPPED [2] tests/test_cli.py:199: could not import 'joblib': No module named 'joblib'
+SKIPPED [1] tests/test_cli.py:247: this machine has a CPU limit
+SKIPPED [1] tests/test_cli.py:764: this machine has a CPU limit
+SKIPPED [1] tests/test_cli.py:793: could not import 'numexpr': No module named 'numexpr'
+SKIPPED [1] tests/test_cli.py:805: could not import 'numexpr': No module named 'numexpr'
+SKIPPED [1] tests/test_cli.py:820: numba is not installed
+SKIPPED [1] tests/test_detect.py:556: this user may enter any directory, as root may
+SKIPPED [1] tests/test_detect.py:1337: this user may read any file, as root may
+SKIPPED [1] tests/test_report.py:443: could not import 'joblib': No module named 'joblib'
+SKIPPED [1] tests/test_report.py:1079: could not import 'onnxruntime': No module named 'onnxruntime'
+SKIPPED [1] tests/test_report.py:1106: could not import 'numexpr': No module named 'numexpr'
+877 passed, 43 skipped in 300.02s (0:05:00)
+exit status 0
+=== python:3.10-slim
+3.10.22 aarch64
+8
+.....................s.................................................. [  7%]
+........................................................................ [ 15%]
+........................................................................ [ 23%]
+........................................................................ [ 31%]
+............ssssssssssssssssssssssssssssssssssssssss.................... [ 39%]
+....s...s............ss.......ss........................................ [ 46%]
+.............................sss........................................ [ 54%]
+.....................s.................................................. [ 62%]
+..........................................s............................. [ 70%]
+...............................s........................................ [ 78%]
+..........................s............................................. [ 86%]
+......................................................s................. [ 93%]
+............................................sss.........                 [100%]
+=========================== short test summary info ============================
+SKIPPED [1] tests/test_apply.py:335: could not import 'numpy': No module named 'numpy'
+SKIPPED [1] tests/test_apply.py:2541: could not import 'numexpr': No module named 'numexpr'
+SKIPPED [1] tests/test_apply.py:2604: numexpr is not installed
+SKIPPED [1] tests/test_apply.py:2609: could not import 'threadpoolctl': No module named 'threadpoolctl'
+SKIPPED [6] tests/test_apply.py:2665: threadpoolctl is not installed
+SKIPPED [2] tests/test_apply.py:2710: numpy is not installed
+SKIPPED [2] tests/test_apply.py:2741: numpy is not installed
+SKIPPED [1] tests/test_apply.py:2753: numpy is not installed
+SKIPPED [3] tests/test_apply.py:2764: numexpr is not installed
+SKIPPED [1] tests/test_apply.py:2791: torch is not installed
+SKIPPED [1] tests/test_apply.py:2843: torch is not installed
+SKIPPED [1] tests/test_apply.py:2871: torch is not installed
+SKIPPED [1] tests/test_apply.py:2971: numba is not installed
+SKIPPED [1] tests/test_apply.py:2989: numba is not installed
+SKIPPED [6] tests/test_apply.py:3079: numpy is not installed
+SKIPPED [1] tests/test_apply.py:3108: lightgbm is not installed
+SKIPPED [4] tests/test_apply.py:3158: sklearn is not installed
+SKIPPED [1] tests/test_apply.py:3190: pyarrow is not installed
+SKIPPED [1] tests/test_apply.py:3242: numba is not installed
+SKIPPED [1] tests/test_apply.py:3288: numpy is not installed
+SKIPPED [1] tests/test_apply.py:3366: torch is not installed
+SKIPPED [1] tests/test_apply.py:3399: Python 3.12 and older ignore PYTHON_CPU_COUNT
+SKIPPED [1] tests/test_apply.py:3410: polars is not installed
+SKIPPED [1] tests/test_apply.py:3462: tensorflow is not installed
+SKIPPED [1] tests/test_apply.py:3592: could not import 'numpy': No module named 'numpy'
+SKIPPED [1] tests/test_apply.py:3621: could not import 'onnxruntime': No module named 'onnxruntime'
+SKIPPED [2] tests/test_cli.py:102: could not import 'numpy': No module named 'numpy'
+SKIPPED [2] tests/test_cli.py:199: could not import 'joblib': No module named 'joblib'
+SKIPPED [1] tests/test_cli.py:793: could not import 'numexpr': No module named 'numexpr'
+SKIPPED [1] tests/test_cli.py:805: could not import 'numexpr': No module named 'numexpr'
+SKIPPED [1] tests/test_cli.py:820: numba is not installed
+SKIPPED [1] tests/test_detect.py:556: this user may enter any directory, as root may
+SKIPPED [1] tests/test_detect.py:1337: this user may read any file, as root may
+SKIPPED [1] tests/test_detect.py:1561: could not import 'numpy': No module named 'numpy'
+SKIPPED [1] tests/test_env.py:268: could not import 'numpy': No module named 'numpy'
+SKIPPED [1] tests/test_report.py:443: could not import 'joblib': No module named 'joblib'
+SKIPPED [1] tests/test_report.py:1054: tensorflow is not installed
+SKIPPED [1] tests/test_report.py:1079: could not import 'onnxruntime': No module named 'onnxruntime'
+SKIPPED [1] tests/test_report.py:1106: could not import 'numexpr': No module named 'numexpr'
+862 passed, 58 skipped in 149.69s (0:02:29)
+exit status 0
+=== python:3.11-slim
+3.11.18 aarch64
+8
+.....................s.................................................. [  7%]
+........................................................................ [ 15%]
+........................................................................ [ 23%]
+........................................................................ [ 31%]
+............ssssssssssssssssssssssssssssssssssssssss.................... [ 39%]
+....s...s............ss.......ss........................................ [ 46%]
+.............................sss........................................ [ 54%]
+.....................s.................................................. [ 62%]
+..........................................s............................. [ 70%]
+...............................s........................................ [ 78%]
+..........................s............................................. [ 86%]
+......................................................s................. [ 93%]
+............................................sss.........                 [100%]
+=========================== short test summary info ============================
+SKIPPED [1] tests/test_apply.py:335: could not import 'numpy': No module named 'numpy'
+SKIPPED [1] tests/test_apply.py:2541: could not import 'numexpr': No module named 'numexpr'
+SKIPPED [1] tests/test_apply.py:2604: numexpr is not installed
+SKIPPED [1] tests/test_apply.py:2609: could not import 'threadpoolctl': No module named 'threadpoolctl'
+SKIPPED [6] tests/test_apply.py:2665: threadpoolctl is not installed
+SKIPPED [2] tests/test_apply.py:2710: numpy is not installed
+SKIPPED [2] tests/test_apply.py:2741: numpy is not installed
+SKIPPED [1] tests/test_apply.py:2753: numpy is not installed
+SKIPPED [3] tests/test_apply.py:2764: numexpr is not installed
+SKIPPED [1] tests/test_apply.py:2791: torch is not installed
+SKIPPED [1] tests/test_apply.py:2843: torch is not installed
+SKIPPED [1] tests/test_apply.py:2871: torch is not installed
+SKIPPED [1] tests/test_apply.py:2971: numba is not installed
+SKIPPED [1] tests/test_apply.py:2989: numba is not installed
+SKIPPED [6] tests/test_apply.py:3079: numpy is not installed
+SKIPPED [1] tests/test_apply.py:3108: lightgbm is not installed
+SKIPPED [4] tests/test_apply.py:3158: sklearn is not installed
+SKIPPED [1] tests/test_apply.py:3190: pyarrow is not installed
+SKIPPED [1] tests/test_apply.py:3242: numba is not installed
+SKIPPED [1] tests/test_apply.py:3288: numpy is not installed
+SKIPPED [1] tests/test_apply.py:3366: torch is not installed
+SKIPPED [1] tests/test_apply.py:3399: Python 3.12 and older ignore PYTHON_CPU_COUNT
+SKIPPED [1] tests/test_apply.py:3410: polars is not installed
+SKIPPED [1] tests/test_apply.py:3462: tensorflow is not installed
+SKIPPED [1] tests/test_apply.py:3592: could not import 'numpy': No module named 'numpy'
+SKIPPED [1] tests/test_apply.py:3621: could not import 'onnxruntime': No module named 'onnxruntime'
+SKIPPED [2] tests/test_cli.py:102: could not import 'numpy': No module named 'numpy'
+SKIPPED [2] tests/test_cli.py:199: could not import 'joblib': No module named 'joblib'
+SKIPPED [1] tests/test_cli.py:793: could not import 'numexpr': No module named 'numexpr'
+SKIPPED [1] tests/test_cli.py:805: could not import 'numexpr': No module named 'numexpr'
+SKIPPED [1] tests/test_cli.py:820: numba is not installed
+SKIPPED [1] tests/test_detect.py:556: this user may enter any directory, as root may
+SKIPPED [1] tests/test_detect.py:1337: this user may read any file, as root may
+SKIPPED [1] tests/test_detect.py:1561: could not import 'numpy': No module named 'numpy'
+SKIPPED [1] tests/test_env.py:268: could not import 'numpy': No module named 'numpy'
+SKIPPED [1] tests/test_report.py:443: could not import 'joblib': No module named 'joblib'
+SKIPPED [1] tests/test_report.py:1054: tensorflow is not installed
+SKIPPED [1] tests/test_report.py:1079: could not import 'onnxruntime': No module named 'onnxruntime'
+SKIPPED [1] tests/test_report.py:1106: could not import 'numexpr': No module named 'numexpr'
+862 passed, 58 skipped in 148.82s (0:02:28)
+exit status 0
+=== python:3.12-slim
+3.12.16 aarch64
+8
+.....................s.................................................. [  7%]
+........................................................................ [ 15%]
+........................................................................ [ 23%]
+........................................................................ [ 31%]
+............ssssssssssssssssssssssssssssssssssssssss.................... [ 39%]
+....s...s............ss.......ss........................................ [ 46%]
+.............................sss........................................ [ 54%]
+.....................s.................................................. [ 62%]
+..........................................s............................. [ 70%]
+...............................s........................................ [ 78%]
+..........................s............................................. [ 86%]
+......................................................s................. [ 93%]
+............................................sss.........                 [100%]
+=========================== short test summary info ============================
+SKIPPED [1] tests/test_apply.py:335: could not import 'numpy': No module named 'numpy'
+SKIPPED [1] tests/test_apply.py:2541: could not import 'numexpr': No module named 'numexpr'
+SKIPPED [1] tests/test_apply.py:2604: numexpr is not installed
+SKIPPED [1] tests/test_apply.py:2609: could not import 'threadpoolctl': No module named 'threadpoolctl'
+SKIPPED [6] tests/test_apply.py:2665: threadpoolctl is not installed
+SKIPPED [2] tests/test_apply.py:2710: numpy is not installed
+SKIPPED [2] tests/test_apply.py:2741: numpy is not installed
+SKIPPED [1] tests/test_apply.py:2753: numpy is not installed
+SKIPPED [3] tests/test_apply.py:2764: numexpr is not installed
+SKIPPED [1] tests/test_apply.py:2791: torch is not installed
+SKIPPED [1] tests/test_apply.py:2843: torch is not installed
+SKIPPED [1] tests/test_apply.py:2871: torch is not installed
+SKIPPED [1] tests/test_apply.py:2971: numba is not installed
+SKIPPED [1] tests/test_apply.py:2989: numba is not installed
+SKIPPED [6] tests/test_apply.py:3079: numpy is not installed
+SKIPPED [1] tests/test_apply.py:3108: lightgbm is not installed
+SKIPPED [4] tests/test_apply.py:3158: sklearn is not installed
+SKIPPED [1] tests/test_apply.py:3190: pyarrow is not installed
+SKIPPED [1] tests/test_apply.py:3242: numba is not installed
+SKIPPED [1] tests/test_apply.py:3288: numpy is not installed
+SKIPPED [1] tests/test_apply.py:3366: torch is not installed
+SKIPPED [1] tests/test_apply.py:3399: Python 3.12 and older ignore PYTHON_CPU_COUNT
+SKIPPED [1] tests/test_apply.py:3410: polars is not installed
+SKIPPED [1] tests/test_apply.py:3462: tensorflow is not installed
+SKIPPED [1] tests/test_apply.py:3592: could not import 'numpy': No module named 'numpy'
+SKIPPED [1] tests/test_apply.py:3621: could not import 'onnxruntime': No module named 'onnxruntime'
+SKIPPED [2] tests/test_cli.py:102: could not import 'numpy': No module named 'numpy'
+SKIPPED [2] tests/test_cli.py:199: could not import 'joblib': No module named 'joblib'
+SKIPPED [1] tests/test_cli.py:793: could not import 'numexpr': No module named 'numexpr'
+SKIPPED [1] tests/test_cli.py:805: could not import 'numexpr': No module named 'numexpr'
+SKIPPED [1] tests/test_cli.py:820: numba is not installed
+SKIPPED [1] tests/test_detect.py:556: this user may enter any directory, as root may
+SKIPPED [1] tests/test_detect.py:1337: this user may read any file, as root may
+SKIPPED [1] tests/test_detect.py:1561: could not import 'numpy': No module named 'numpy'
+SKIPPED [1] tests/test_env.py:268: could not import 'numpy': No module named 'numpy'
+SKIPPED [1] tests/test_report.py:443: could not import 'joblib': No module named 'joblib'
+SKIPPED [1] tests/test_report.py:1054: tensorflow is not installed
+SKIPPED [1] tests/test_report.py:1079: could not import 'onnxruntime': No module named 'onnxruntime'
+SKIPPED [1] tests/test_report.py:1106: could not import 'numexpr': No module named 'numexpr'
+862 passed, 58 skipped in 161.30s (0:02:41)
+exit status 0
+=== python:3.13-slim
+3.13.18 aarch64
+8
+.....................s.................................................. [  7%]
+........................................................................ [ 15%]
+........................................................................ [ 23%]
+........................................................................ [ 31%]
+............sssssssssssssssssssssssssssssssssssss.ss.................... [ 39%]
+....s...s............ss.......ss........................................ [ 46%]
+.............................sss........................................ [ 54%]
+.....................s.................................................. [ 62%]
+..........................................s............................. [ 70%]
+...............................s........................................ [ 78%]
+..........................s............................................. [ 86%]
+......................................................s................. [ 93%]
+............................................sss.........                 [100%]
+=========================== short test summary info ============================
+SKIPPED [1] tests/test_apply.py:335: could not import 'numpy': No module named 'numpy'
+SKIPPED [1] tests/test_apply.py:2541: could not import 'numexpr': No module named 'numexpr'
+SKIPPED [1] tests/test_apply.py:2604: numexpr is not installed
+SKIPPED [1] tests/test_apply.py:2609: could not import 'threadpoolctl': No module named 'threadpoolctl'
+SKIPPED [6] tests/test_apply.py:2665: threadpoolctl is not installed
+SKIPPED [2] tests/test_apply.py:2710: numpy is not installed
+SKIPPED [2] tests/test_apply.py:2741: numpy is not installed
+SKIPPED [1] tests/test_apply.py:2753: numpy is not installed
+SKIPPED [3] tests/test_apply.py:2764: numexpr is not installed
+SKIPPED [1] tests/test_apply.py:2791: torch is not installed
+SKIPPED [1] tests/test_apply.py:2843: torch is not installed
+SKIPPED [1] tests/test_apply.py:2871: torch is not installed
+SKIPPED [1] tests/test_apply.py:2971: numba is not installed
+SKIPPED [1] tests/test_apply.py:2989: numba is not installed
+SKIPPED [6] tests/test_apply.py:3079: numpy is not installed
+SKIPPED [1] tests/test_apply.py:3108: lightgbm is not installed
+SKIPPED [4] tests/test_apply.py:3158: sklearn is not installed
+SKIPPED [1] tests/test_apply.py:3190: pyarrow is not installed
+SKIPPED [1] tests/test_apply.py:3242: numba is not installed
+SKIPPED [1] tests/test_apply.py:3288: numpy is not installed
+SKIPPED [1] tests/test_apply.py:3366: torch is not installed
+SKIPPED [1] tests/test_apply.py:3410: polars is not installed
+SKIPPED [1] tests/test_apply.py:3462: tensorflow is not installed
+SKIPPED [1] tests/test_apply.py:3592: could not import 'numpy': No module named 'numpy'
+SKIPPED [1] tests/test_apply.py:3621: could not import 'onnxruntime': No module named 'onnxruntime'
+SKIPPED [2] tests/test_cli.py:102: could not import 'numpy': No module named 'numpy'
+SKIPPED [2] tests/test_cli.py:199: could not import 'joblib': No module named 'joblib'
+SKIPPED [1] tests/test_cli.py:793: could not import 'numexpr': No module named 'numexpr'
+SKIPPED [1] tests/test_cli.py:805: could not import 'numexpr': No module named 'numexpr'
+SKIPPED [1] tests/test_cli.py:820: numba is not installed
+SKIPPED [1] tests/test_detect.py:556: this user may enter any directory, as root may
+SKIPPED [1] tests/test_detect.py:1337: this user may read any file, as root may
+SKIPPED [1] tests/test_detect.py:1561: could not import 'numpy': No module named 'numpy'
+SKIPPED [1] tests/test_env.py:268: could not import 'numpy': No module named 'numpy'
+SKIPPED [1] tests/test_report.py:443: could not import 'joblib': No module named 'joblib'
+SKIPPED [1] tests/test_report.py:1054: tensorflow is not installed
+SKIPPED [1] tests/test_report.py:1079: could not import 'onnxruntime': No module named 'onnxruntime'
+SKIPPED [1] tests/test_report.py:1106: could not import 'numexpr': No module named 'numexpr'
+863 passed, 57 skipped in 171.72s (0:02:51)
+exit status 0
+=== python:3.14-slim
+3.14.10 aarch64
+8
+.....................s.................................................. [  7%]
+........................................................................ [ 15%]
+........................................................................ [ 23%]
+........................................................................ [ 31%]
+............sssssssssssssssssssssssssssssssssssss.ss.................... [ 39%]
+....s...s............ss.......ss........................................ [ 46%]
+.............................sss........................................ [ 54%]
+.....................s.................................................. [ 62%]
+..........................................s............................. [ 70%]
+...............................s........................................ [ 78%]
+..........................s............................................. [ 86%]
+......................................................s................. [ 93%]
+............................................sss.........                 [100%]
+=========================== short test summary info ============================
+SKIPPED [1] tests/test_apply.py:335: could not import 'numpy': No module named 'numpy'
+SKIPPED [1] tests/test_apply.py:2541: could not import 'numexpr': No module named 'numexpr'
+SKIPPED [1] tests/test_apply.py:2604: numexpr is not installed
+SKIPPED [1] tests/test_apply.py:2609: could not import 'threadpoolctl': No module named 'threadpoolctl'
+SKIPPED [6] tests/test_apply.py:2665: threadpoolctl is not installed
+SKIPPED [2] tests/test_apply.py:2710: numpy is not installed
+SKIPPED [2] tests/test_apply.py:2741: numpy is not installed
+SKIPPED [1] tests/test_apply.py:2753: numpy is not installed
+SKIPPED [3] tests/test_apply.py:2764: numexpr is not installed
+SKIPPED [1] tests/test_apply.py:2791: torch is not installed
+SKIPPED [1] tests/test_apply.py:2843: torch is not installed
+SKIPPED [1] tests/test_apply.py:2871: torch is not installed
+SKIPPED [1] tests/test_apply.py:2971: numba is not installed
+SKIPPED [1] tests/test_apply.py:2989: numba is not installed
+SKIPPED [6] tests/test_apply.py:3079: numpy is not installed
+SKIPPED [1] tests/test_apply.py:3108: lightgbm is not installed
+SKIPPED [4] tests/test_apply.py:3158: sklearn is not installed
+SKIPPED [1] tests/test_apply.py:3190: pyarrow is not installed
+SKIPPED [1] tests/test_apply.py:3242: numba is not installed
+SKIPPED [1] tests/test_apply.py:3288: numpy is not installed
+SKIPPED [1] tests/test_apply.py:3366: torch is not installed
+SKIPPED [1] tests/test_apply.py:3410: polars is not installed
+SKIPPED [1] tests/test_apply.py:3462: tensorflow is not installed
+SKIPPED [1] tests/test_apply.py:3592: could not import 'numpy': No module named 'numpy'
+SKIPPED [1] tests/test_apply.py:3621: could not import 'onnxruntime': No module named 'onnxruntime'
+SKIPPED [2] tests/test_cli.py:102: could not import 'numpy': No module named 'numpy'
+SKIPPED [2] tests/test_cli.py:199: could not import 'joblib': No module named 'joblib'
+SKIPPED [1] tests/test_cli.py:793: could not import 'numexpr': No module named 'numexpr'
+SKIPPED [1] tests/test_cli.py:805: could not import 'numexpr': No module named 'numexpr'
+SKIPPED [1] tests/test_cli.py:820: numba is not installed
+SKIPPED [1] tests/test_detect.py:556: this user may enter any directory, as root may
+SKIPPED [1] tests/test_detect.py:1337: this user may read any file, as root may
+SKIPPED [1] tests/test_detect.py:1561: could not import 'numpy': No module named 'numpy'
+SKIPPED [1] tests/test_env.py:268: could not import 'numpy': No module named 'numpy'
+SKIPPED [1] tests/test_report.py:443: could not import 'joblib': No module named 'joblib'
+SKIPPED [1] tests/test_report.py:1054: tensorflow is not installed
+SKIPPED [1] tests/test_report.py:1079: could not import 'onnxruntime': No module named 'onnxruntime'
+SKIPPED [1] tests/test_report.py:1106: could not import 'numexpr': No module named 'numexpr'
+863 passed, 57 skipped in 182.93s (0:03:02)
+exit status 0
+=== python:3.15-slim
+3.15.3 aarch64
+8
+.....................s.................................................. [  7%]
+........................................................................ [ 15%]
+........................................................................ [ 23%]
+........................................................................ [ 31%]
+............sssssssssssssssssssssssssssssssssssss.ss.................... [ 39%]
+....s...s............ss.......ss........................................ [ 46%]
+.............................sss........................................ [ 54%]
+.....................s.................................................. [ 62%]
+..........................................s............................. [ 70%]
+...............................s........................................ [ 78%]
+..........................s............................................. [ 86%]
+......................................................s................. [ 93%]
+............................................sss.........                 [100%]
+=========================== short test summary info ============================
+SKIPPED [1] tests/test_apply.py:335: could not import 'numpy': No module named 'numpy'
+SKIPPED [1] tests/test_apply.py:2541: could not import 'numexpr': No module named 'numexpr'
+SKIPPED [1] tests/test_apply.py:2604: numexpr is not installed
+SKIPPED [1] tests/test_apply.py:2609: could not import 'threadpoolctl': No module named 'threadpoolctl'
+SKIPPED [6] tests/test_apply.py:2665: threadpoolctl is not installed
+SKIPPED [2] tests/test_apply.py:2710: numpy is not installed
+SKIPPED [2] tests/test_apply.py:2741: numpy is not installed
+SKIPPED [1] tests/test_apply.py:2753: numpy is not installed
+SKIPPED [3] tests/test_apply.py:2764: numexpr is not installed
+SKIPPED [1] tests/test_apply.py:2791: torch is not installed
+SKIPPED [1] tests/test_apply.py:2843: torch is not installed
+SKIPPED [1] tests/test_apply.py:2871: torch is not installed
+SKIPPED [1] tests/test_apply.py:2971: numba is not installed
+SKIPPED [1] tests/test_apply.py:2989: numba is not installed
+SKIPPED [6] tests/test_apply.py:3079: numpy is not installed
+SKIPPED [1] tests/test_apply.py:3108: lightgbm is not installed
+SKIPPED [4] tests/test_apply.py:3158: sklearn is not installed
+SKIPPED [1] tests/test_apply.py:3190: pyarrow is not installed
+SKIPPED [1] tests/test_apply.py:3242: numba is not installed
+SKIPPED [1] tests/test_apply.py:3288: numpy is not installed
+SKIPPED [1] tests/test_apply.py:3366: torch is not installed
+SKIPPED [1] tests/test_apply.py:3410: polars is not installed
+SKIPPED [1] tests/test_apply.py:3462: tensorflow is not installed
+SKIPPED [1] tests/test_apply.py:3592: could not import 'numpy': No module named 'numpy'
+SKIPPED [1] tests/test_apply.py:3621: could not import 'onnxruntime': No module named 'onnxruntime'
+SKIPPED [2] tests/test_cli.py:102: could not import 'numpy': No module named 'numpy'
+SKIPPED [2] tests/test_cli.py:199: could not import 'joblib': No module named 'joblib'
+SKIPPED [1] tests/test_cli.py:793: could not import 'numexpr': No module named 'numexpr'
+SKIPPED [1] tests/test_cli.py:805: could not import 'numexpr': No module named 'numexpr'
+SKIPPED [1] tests/test_cli.py:820: numba is not installed
+SKIPPED [1] tests/test_detect.py:556: this user may enter any directory, as root may
+SKIPPED [1] tests/test_detect.py:1337: this user may read any file, as root may
+SKIPPED [1] tests/test_detect.py:1561: could not import 'numpy': No module named 'numpy'
+SKIPPED [1] tests/test_env.py:268: could not import 'numpy': No module named 'numpy'
+SKIPPED [1] tests/test_report.py:443: could not import 'joblib': No module named 'joblib'
+SKIPPED [1] tests/test_report.py:1054: tensorflow is not installed
+SKIPPED [1] tests/test_report.py:1079: could not import 'onnxruntime': No module named 'onnxruntime'
+SKIPPED [1] tests/test_report.py:1106: could not import 'numexpr': No module named 'numexpr'
+863 passed, 57 skipped in 169.49s (0:02:49)
+exit status 0
+=== python:3.13-slim --cpus=1.5
+3.13.18 aarch64
+2
+.....................s.................................................. [  7%]
+........................................................................ [ 15%]
+........................................................................ [ 23%]
+........................................................................ [ 31%]
+............sssssssssssssssssssssssssssssssssssss.ss.................... [ 39%]
+....s...s............ss.......ss........s............................... [ 46%]
+..........................s..sss........................................ [ 54%]
+.....................s.................................................. [ 62%]
+..........................................s............................. [ 70%]
+...............................s........................................ [ 78%]
+..........................s............................................. [ 86%]
+......................................................s................. [ 93%]
+............................................sss.........                 [100%]
+=========================== short test summary info ============================
+SKIPPED [1] tests/test_apply.py:335: could not import 'numpy': No module named 'numpy'
+SKIPPED [1] tests/test_apply.py:2541: could not import 'numexpr': No module named 'numexpr'
+SKIPPED [1] tests/test_apply.py:2604: numexpr is not installed
+SKIPPED [1] tests/test_apply.py:2609: could not import 'threadpoolctl': No module named 'threadpoolctl'
+SKIPPED [6] tests/test_apply.py:2665: threadpoolctl is not installed
+SKIPPED [2] tests/test_apply.py:2710: numpy is not installed
+SKIPPED [2] tests/test_apply.py:2741: numpy is not installed
+SKIPPED [1] tests/test_apply.py:2753: numpy is not installed
+SKIPPED [3] tests/test_apply.py:2764: numexpr is not installed
+SKIPPED [1] tests/test_apply.py:2791: torch is not installed
+SKIPPED [1] tests/test_apply.py:2843: torch is not installed
+SKIPPED [1] tests/test_apply.py:2871: torch is not installed
+SKIPPED [1] tests/test_apply.py:2971: numba is not installed
+SKIPPED [1] tests/test_apply.py:2989: numba is not installed
+SKIPPED [6] tests/test_apply.py:3079: numpy is not installed
+SKIPPED [1] tests/test_apply.py:3108: lightgbm is not installed
+SKIPPED [4] tests/test_apply.py:3158: sklearn is not installed
+SKIPPED [1] tests/test_apply.py:3190: pyarrow is not installed
+SKIPPED [1] tests/test_apply.py:3242: numba is not installed
+SKIPPED [1] tests/test_apply.py:3288: numpy is not installed
+SKIPPED [1] tests/test_apply.py:3366: torch is not installed
+SKIPPED [1] tests/test_apply.py:3410: polars is not installed
+SKIPPED [1] tests/test_apply.py:3462: tensorflow is not installed
+SKIPPED [1] tests/test_apply.py:3592: could not import 'numpy': No module named 'numpy'
+SKIPPED [1] tests/test_apply.py:3621: could not import 'onnxruntime': No module named 'onnxruntime'
+SKIPPED [2] tests/test_cli.py:102: could not import 'numpy': No module named 'numpy'
+SKIPPED [2] tests/test_cli.py:199: could not import 'joblib': No module named 'joblib'
+SKIPPED [1] tests/test_cli.py:247: this machine has a CPU limit
+SKIPPED [1] tests/test_cli.py:764: this machine has a CPU limit
+SKIPPED [1] tests/test_cli.py:793: could not import 'numexpr': No module named 'numexpr'
+SKIPPED [1] tests/test_cli.py:805: could not import 'numexpr': No module named 'numexpr'
+SKIPPED [1] tests/test_cli.py:820: numba is not installed
+SKIPPED [1] tests/test_detect.py:556: this user may enter any directory, as root may
+SKIPPED [1] tests/test_detect.py:1337: this user may read any file, as root may
+SKIPPED [1] tests/test_detect.py:1561: could not import 'numpy': No module named 'numpy'
+SKIPPED [1] tests/test_env.py:268: could not import 'numpy': No module named 'numpy'
+SKIPPED [1] tests/test_report.py:443: could not import 'joblib': No module named 'joblib'
+SKIPPED [1] tests/test_report.py:1054: tensorflow is not installed
+SKIPPED [1] tests/test_report.py:1079: could not import 'onnxruntime': No module named 'onnxruntime'
+SKIPPED [1] tests/test_report.py:1106: could not import 'numexpr': No module named 'numexpr'
+861 passed, 59 skipped in 170.31s (0:02:50)
+exit status 0

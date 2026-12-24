@@ -1,0 +1,24 @@
+$ docker run --rm --cpus=1.5 rightthreads-bench rightthreads report --no-libraries
+rightthreads 0.1.0
+
+Detected
+  machine             8 CPUs
+  scheduler affinity  8 CPUs
+  cgroup v2 cpuset    8 CPUs    /sys/fs/cgroup/cpuset.cpus.effective
+  cgroup v2 quota     1.5 CPUs  /sys/fs/cgroup/cpu.max holds "150000 100000"
+
+Usable: 2 CPUs (cgroup v2 quota of 1.5 CPUs, rounded up, on a machine with 8)
+
+Environment variables that `rightthreads run` would give the command
+  OMP_NUM_THREADS           2  set
+  OPENBLAS_NUM_THREADS      -  left: unset, so it follows OMP_NUM_THREADS
+  MKL_NUM_THREADS           -  left: unset, so it follows OMP_NUM_THREADS
+  BLIS_NUM_THREADS          -  left: unset, so it follows OMP_NUM_THREADS
+  NUMEXPR_NUM_THREADS       -  left: unset, so it follows OMP_NUM_THREADS
+  NUMBA_NUM_THREADS         2  set
+  POLARS_MAX_THREADS        2  set
+  TF_NUM_INTRAOP_THREADS    2  set
+  TF_NUM_INTEROP_THREADS    2  set
+  ORT_INTRA_OP_NUM_THREADS  2  set
+  ORT_INTER_OP_NUM_THREADS  2  set
+  PYTHON_CPU_COUNT          2  set

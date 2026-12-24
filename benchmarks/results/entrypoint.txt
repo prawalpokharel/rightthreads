@@ -1,0 +1,5 @@
+$ docker run --rm --cpus=2 rightthreads-entrypoint
+rightthreads: 2 CPUs (cgroup v2 quota of 2 CPUs on a machine with 8). Set 8 variables to 2.
+os.cpu_count()         8
+NumPy BLAS threads     2
+PyTorch intra-op       2

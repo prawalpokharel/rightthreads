@@ -1,0 +1,27 @@
+16 runs, in this order: plain, rightthreads, rightthreads, plain, plain, rightthreads, rightthreads, plain, plain, rightthreads, rightthreads, plain, plain, rightthreads, rightthreads, plain
+Limit: cpu.max "1615000 100000", cpuset 0-47, os.cpu_count() 48, x86_64, Python 3.12.15
+First run started 2026-12-24T07:39:39Z, last run started 2026-12-24T07:42:20Z
+
+NumPy 2.5.5: 2000x2000 float64 matrix product
+10 timed calls per run, 8 runs per condition. A pause of 0.25 s before each call. Times are seconds per call.
+  condition     threads  mean    lowest run  highest run  median call  slowest call  periods paused
+  plain         48       0.1091  0.0602      0.1415       0.1307       0.1691        130 of 287
+  rightthreads  17       0.0395  0.0359      0.0423       0.0402       0.0444        19 of 232
+  plain / rightthreads, mean seconds per call: 2.76
+  the same ratio inside each block of four runs: 2.77, 3.02, 3.17, 2.10
+  lowest and highest block: 2.10 and 3.17
+  mean of each run, in the order they ran:
+    plain         0.1119  0.1093  0.1080  0.1211  0.1415  0.1110  0.0602  0.1099
+    rightthreads  0.0394  0.0403  0.0359  0.0400  0.0402  0.0394  0.0423  0.0386
+
+PyTorch 2.15.0+cpu: 3x3 convolution, 64 channels, batch 64 of 56x56
+20 timed calls per run, 8 runs per condition. A pause of 0.25 s before each call. Times are seconds per call.
+  condition     threads  mean    lowest run  highest run  median call  slowest call  periods paused
+  plain         24       0.0344  0.0333      0.0360       0.0338       0.0491        0 of 372
+  rightthreads  17       0.0398  0.0387      0.0408       0.0397       0.0472        0 of 382
+  plain / rightthreads, mean seconds per call: 0.86
+  the same ratio inside each block of four runs: 0.87, 0.84, 0.85, 0.90
+  lowest and highest block: 0.84 and 0.90
+  mean of each run, in the order they ran:
+    plain         0.0340  0.0351  0.0336  0.0342  0.0333  0.0340  0.0360  0.0349
+    rightthreads  0.0402  0.0393  0.0399  0.0408  0.0403  0.0387  0.0388  0.0403

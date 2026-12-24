@@ -1,0 +1,3 @@
+$ docker run --rm --cpus=2 rightthreads-bench torchrun --nproc-per-node 2 torchrun_workers.py 2>/dev/null | sort
+process 0: OMP_NUM_THREADS=1, PyTorch threads 1
+process 1: OMP_NUM_THREADS=1, PyTorch threads 1

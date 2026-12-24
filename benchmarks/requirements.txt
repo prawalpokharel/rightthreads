@@ -1,0 +1,16 @@
+# Versions used for the recorded runs in benchmarks/results.
+# The CPU build of PyTorch keeps the image small.
+--extra-index-url https://download.pytorch.org/whl/cpu
+numpy==2.5.5
+scipy==1.18.1
+torch==2.15.0+cpu
+numexpr==2.14.2
+numba==0.68.1
+polars==2.2.0
+pyarrow==26.0.1
+joblib==1.6.0
+scikit-learn==1.9.1
+xgboost==3.4.1
+lightgbm==4.7.0
+onnxruntime==1.32.0
+threadpoolctl==3.8.0

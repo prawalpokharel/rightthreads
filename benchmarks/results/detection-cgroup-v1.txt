@@ -1,0 +1,54 @@
+kernel Linux 6.12.122+deb13-arm64, /sys/fs/cgroup is tmpfs, 8 CPUs
+docker 26.1.5+dfsg1, cgroup v1, cgroupfs driver, cpuset support false
+source in the image ec0bb75c3c0494b748c070c07d996aa61316bc4f5303d86609d1bf9852e61637
+source on the host  ec0bb75c3c0494b748c070c07d996aa61316bc4f5303d86609d1bf9852e61637
+
+Docker containers
+ok  expected 8  docker run --rm rightthreads-bench rightthreads report --no-libraries
+      Usable: 8 CPUs (the whole machine, no lower limit found)
+ok  expected 2  docker run --rm --cpus=2 rightthreads-bench rightthreads report --no-libraries
+      Usable: 2 CPUs (cgroup v1 quota of 2 CPUs on a machine with 8)
+ok  expected 2  docker run --rm --cpus=1.5 rightthreads-bench rightthreads report --no-libraries
+      Usable: 2 CPUs (cgroup v1 quota of 1.5 CPUs, rounded up, on a machine with 8)
+ok  expected 1  docker run --rm --cpus=0.5 rightthreads-bench rightthreads report --no-libraries
+      Usable: 1 CPU (cgroup v1 quota of 0.5 CPUs, rounded up, on a machine with 8)
+ok  expected 8  docker run --rm --cpus=7.5 rightthreads-bench rightthreads report --no-libraries
+      Usable: 8 CPUs (cgroup v1 quota of 7.5 CPUs, rounded up, on a machine with 8)
+ok  expected 3  docker run --rm --cpu-quota=150000 --cpu-period=50000 rightthreads-bench rightthreads report --no-libraries
+      Usable: 3 CPUs (cgroup v1 quota of 3 CPUs on a machine with 8)
+ok  expected 2  docker run --rm --cpus=2 --cgroupns=host rightthreads-bench rightthreads report --no-libraries
+      Usable: 2 CPUs (cgroup v1 quota of 2 CPUs on a machine with 8)
+ok  expected 2  docker run --rm --cpus=2 --cgroupns=private rightthreads-bench rightthreads report --no-libraries
+      Usable: 2 CPUs (cgroup v1 quota of 2 CPUs on a machine with 8)
+ok  expected 2  docker run --rm --cpus=2 -v /sys/fs/cgroup:/host/sys/fs/cgroup:ro rightthreads-bench rightthreads report --no-libraries
+      Usable: 2 CPUs (cgroup v1 quota of 2 CPUs on a machine with 8)
+ok  expected 2  docker run --rm --cpus=2 --cgroupns=host -v /sys/fs/cgroup:/host/sys/fs/cgroup:ro rightthreads-bench rightthreads report --no-libraries
+      Usable: 2 CPUs (cgroup v1 quota of 2 CPUs on a machine with 8)
+ok  expected 2  docker run --rm --cpus=2 --cgroupns=host -v /sys/fs/cgroup:/sys/fs/cgroup:ro rightthreads-bench rightthreads report --no-libraries
+      Usable: 2 CPUs (cgroup v1 quota of 2 CPUs on a machine with 8)
+ok  expected 2  docker run --rm --cpus=2 --cgroupns=host -v /sys:/sys:ro rightthreads-bench rightthreads report --no-libraries
+      Usable: 2 CPUs (cgroup v1 quota of 2 CPUs on a machine with 8)
+ok  expected 2  docker run --rm --cpus=2.5 rightthreads-bench rightthreads report --no-libraries --round down
+      Usable: 2 CPUs (cgroup v1 quota of 2.5 CPUs, rounded down, on a machine with 8)
+ok  expected 3  docker run --rm --cpus=2 -e PYTHON_CPU_COUNT=3 rightthreads-bench rightthreads report --no-libraries
+      Usable: 3 CPUs (PYTHON_CPU_COUNT is set)
+      Note: PYTHON_CPU_COUNT=3 is above the 2 CPUs of the cgroup quota, and is used because you set it.
+skipped  --cpuset-cpus: Docker reports no cpuset support on this kernel
+
+On the host, in a systemd service
+ok  expected 8  env PYTHONPATH=src python3 -m rightthreads report --no-libraries
+      Usable: 8 CPUs (the whole machine, no lower limit found)
+ok  expected 2  sudo systemd-run --quiet --wait --pipe --same-dir -p CPUQuota=150% env PYTHONPATH=src python3 -m rightthreads report --no-libraries
+      Usable: 2 CPUs (cgroup v1 quota of 1.5 CPUs, rounded up, on a machine with 8)
+ok  expected 1  sudo systemd-run --quiet --wait --pipe --same-dir -p CPUQuota=30% env PYTHONPATH=src python3 -m rightthreads report --no-libraries
+      Usable: 1 CPU (cgroup v1 quota of 0.3 CPUs, rounded up, on a machine with 8)
+ok  expected 2  taskset -c 0-1 env PYTHONPATH=src python3 -m rightthreads report --no-libraries
+      Usable: 2 CPUs (scheduler affinity on a machine with 8)
+skipped  AllowedCPUs: systemd applies it on cgroup v2 only
+
+A parent group with the tighter limit
+ok  expected 1  sudo systemd-run --quiet --wait --pipe --same-dir --slice=rightthreads-check.slice env PYTHONPATH=src python3 -m rightthreads report --no-libraries
+      Usable: 1 CPU (cgroup v1 quota of 1 CPU on a machine with 8)
+skipped  a child quota above its parent's: cgroup v1 refuses to set one
+
+every case gave the expected count

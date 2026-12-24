@@ -1,0 +1,83 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "rightthreads"
+dynamic = ["version"]
+description = "Size numeric thread pools to the CPUs a container may really use."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.10"
+authors = [{ name = "Prawal Pokharel" }]
+keywords = ["cgroup", "containers", "docker", "kubernetes", "threads", "openmp", "blas", "numpy", "pytorch", "onnxruntime"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Science/Research",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
+    "Topic :: Scientific/Engineering",
+    "Topic :: System :: Systems Administration",
+    "Typing :: Typed",
+]
+dependencies = []
+
+[project.urls]
+Repository = "https://github.com/prawalpokharel/rightthreads"
+Documentation = "https://github.com/prawalpokharel/rightthreads/blob/main/docs/details.md"
+Issues = "https://github.com/prawalpokharel/rightthreads/issues"
+
+[project.optional-dependencies]
+threadpoolctl = ["threadpoolctl>=3.5"]
+dev = ["pytest>=8", "ruff>=0.8", "mypy>=1.10", "threadpoolctl>=3.5"]
+
+[project.scripts]
+rightthreads = "rightthreads._cli:main"
+
+[tool.hatch.version]
+path = "src/rightthreads/_version.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/rightthreads"]
+
+[tool.hatch.build.targets.sdist]
+include = [
+    "src",
+    "tests",
+    "benchmarks",
+    "docs",
+    "README.md",
+    "LICENSE",
+    "pyproject.toml",
+    ".dockerignore",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.mypy]
+files = ["src"]
+python_version = "3.10"
+strict = true
+
+[[tool.mypy.overrides]]
+# Optional libraries. They are imported only when the caller already has them.
+module = ["threadpoolctl", "onnxruntime"]
+ignore_missing_imports = true
+
+[tool.ruff]
+line-length = 110
+target-version = "py310"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF"]

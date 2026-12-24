@@ -1,0 +1,12 @@
+$ docker run --rm rightthreads-bench rightthreads report --no-libraries
+rightthreads 0.1.0
+
+Detected
+  machine             8 CPUs
+  scheduler affinity  8 CPUs
+  cgroup v2 cpuset    8 CPUs  /sys/fs/cgroup/cpuset.cpus.effective
+  cgroup v2 quota     none
+
+Usable: 8 CPUs (the whole machine, no lower limit found)
+
+No limit found, so rightthreads would change nothing here.

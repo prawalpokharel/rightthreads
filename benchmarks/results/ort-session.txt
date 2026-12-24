@@ -1,0 +1,3 @@
+$ docker run --rm --cpus=2 rightthreads-bench python ort_session.py
+default options:       8 threads
+ort_session_options(): 2 threads

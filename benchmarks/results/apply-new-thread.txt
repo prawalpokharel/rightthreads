@@ -1,0 +1,8 @@
+$ docker run --rm --cpus=2 rightthreads-bench python new_thread.py
+pool                              before  this thread  a new thread
+libgomp.so.1                           8            2             8
+libopenblas.so.0                       8            2             8
+libscipy_openblas-b7e2810b.so          8            2             2
+libscipy_openblas64_-1b7162d6.so       8            2             2
+torch intra-op                         8            2             2
+numba                                  8            2             8

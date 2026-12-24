@@ -1,0 +1,40 @@
+$ docker run --rm --cpus=2 rightthreads-blas:fedora python3 busy_threads.py
+NumPy 2.3.5. Threads at work in a matrix product: 8 before apply(), 2 after
+  openblas 0.3.29 (libopenblaso-r0.3.29.so)  8 -> 2  set: for the calling thread only
+  openmp (libgomp.so.1.0.0)                  8 -> 2  set: for the calling thread only
+$ docker run --rm --cpus=2 -e OPENBLAS_NUM_THREADS=6 rightthreads-blas:fedora python3 busy_threads.py
+NumPy 2.3.5. Threads at work in a matrix product: 8 before apply(), 2 after
+  openblas 0.3.29 (libopenblaso-r0.3.29.so)  8 -> 2  set: for the calling thread only
+  openmp (libgomp.so.1.0.0)                  8 -> 2  set: for the calling thread only
+$ docker run --rm --cpus=2 -e OMP_NUM_THREADS=6 rightthreads-blas:fedora python3 busy_threads.py
+NumPy 2.3.5. Threads at work in a matrix product: 6 before apply(), 6 after
+  openblas 0.3.29 (libopenblaso-r0.3.29.so)  6  kept: OMP_NUM_THREADS was set by you
+  openmp (libgomp.so.1.0.0)                  6  kept: OMP_NUM_THREADS was set by you
+$ docker run --rm --cpus=2 rightthreads-blas:debian-openblas python3 busy_threads.py
+NumPy 2.2.4. Threads at work in a matrix product: 8 before apply(), 2 after
+  openblas 0.3.29 (libopenblasp-r0.3.29.so)  8 -> 2  set: for the calling thread only
+  openmp (libgomp.so.1.0.0)                  8 -> 2  set: for the calling thread only
+$ docker run --rm --cpus=2 rightthreads-blas:debian-reference python3 busy_threads.py
+NumPy 2.2.4. Threads at work in a matrix product: 1 before apply(), 1 after
+  numpy  -  left: its BLAS (libblas.so.3.12.1) is the reference BLAS, which has no threads
+$ docker run --rm --cpus=2 rightthreads-blas:debian-blis python3 busy_threads.py
+NumPy 2.2.4. Threads at work in a matrix product: 1 before apply(), 1 after
+  openmp (libgomp.so.1.0.0)  8 -> 2  set: for the calling thread only
+  numpy                      -       failed: threadpoolctl 3.1.0 does not list NumPy's BLAS (blas), so it keeps its size
+$ docker run --rm --cpus=2 rightthreads-blas:debian-blis python3 -m rightthreads run -- python3 busy_threads.py
+rightthreads: 2 CPUs (cgroup v2 quota of 2 CPUs on a machine with 8). Set 8 variables to 2.
+NumPy 2.2.4. Threads at work in a matrix product: 2 before apply(), 2 after
+  openmp (libgomp.so.1.0.0)  2  left: already small enough
+  numpy                      -  failed: threadpoolctl 3.1.0 does not list NumPy's BLAS (blas), so it keeps its size
+$ docker run --rm --cpus=2 rightthreads-blas:conda python3 busy_threads.py
+NumPy 2.5.5, PyTorch 2.15.0. Threads at work in a matrix product: 8 before apply(), 2 after
+  torch intra-op                             8 -> 2  set
+  torch inter-op                             8 -> 2  set
+  openblas 0.3.34 (libopenblasp-r0.3.34.so)  8 -> 2  set: for the calling thread only
+  openmp (libomp.so)                         8 -> 2  set: for the calling thread only
+$ docker run --rm --cpus=2 -e MKL_NUM_THREADS=6 rightthreads-blas:conda python3 busy_threads.py
+NumPy 2.5.5, PyTorch 2.15.0. Threads at work in a matrix product: 6 before apply(), 6 after
+  torch intra-op                             6       kept: MKL_NUM_THREADS was set by you
+  torch inter-op                             8 -> 2  set
+  openblas 0.3.34 (libopenblasp-r0.3.34.so)  6       kept: MKL_NUM_THREADS was set by you
+  openmp (libomp.so)                         6       kept: MKL_NUM_THREADS was set by you

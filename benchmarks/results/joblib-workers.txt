@@ -1,0 +1,4 @@
+$ docker run --rm --cpus=2 rightthreads-bench rightthreads run --workers 2 -- python joblib_workers.py
+rightthreads: 2 CPUs (cgroup v2 quota of 2 CPUs on a machine with 8), shared by 2 workers. Set 11 variables to 1 and PYTHON_CPU_COUNT to 2.
+worker 1: OMP_NUM_THREADS=1, BLAS threads 1
+worker 2: OMP_NUM_THREADS=1, BLAS threads 1

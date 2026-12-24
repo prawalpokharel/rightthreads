@@ -1,0 +1,44 @@
+$ docker run --rm --cpus=2 rightthreads-bench rightthreads report --workers 2
+rightthreads 0.1.0
+
+Detected
+  machine             8 CPUs
+  scheduler affinity  8 CPUs
+  cgroup v2 cpuset    8 CPUs  /sys/fs/cgroup/cpuset.cpus.effective
+  cgroup v2 quota     2 CPUs  /sys/fs/cgroup/cpu.max holds "200000 100000"
+
+Usable: 2 CPUs (cgroup v2 quota of 2 CPUs on a machine with 8)
+Shared by 2 worker processes: 1 thread for each pool
+
+Environment variables that `rightthreads run` would give the command
+  OMP_NUM_THREADS           1  set
+  OPENBLAS_NUM_THREADS      1  set
+  MKL_NUM_THREADS           1  set
+  BLIS_NUM_THREADS          1  set
+  NUMEXPR_NUM_THREADS       1  set
+  NUMBA_NUM_THREADS         1  set
+  POLARS_MAX_THREADS        1  set
+  TF_NUM_INTRAOP_THREADS    1  set
+  TF_NUM_INTEROP_THREADS    1  set
+  ORT_INTRA_OP_NUM_THREADS  1  set
+  ORT_INTER_OP_NUM_THREADS  1  set
+  PYTHON_CPU_COUNT          2  set
+
+Libraries found here, each started in a fresh process. A count is the library's own answer,
+or the threads it started for a small job where it has no way to ask.
+  library             pool                                  threads now  with rightthreads
+  python 3.12.16      os.cpu_count()                        8            8                  PYTHON_CPU_COUNT is read by Python 3.13 and newer
+  numpy 2.5.5         openblas 0.3.34.237.2                 8            1
+  scipy 1.18.1        openblas 0.3.31.dev                   8            1
+  torch 2.15.0+cpu    intra-op                              8            1
+                      inter-op                              8            8                  no variable for this pool. apply() sizes it after import.
+  numexpr 2.14.2      threads                               8            1
+  numba 0.68.1        threads                               8            1
+  polars 2.2.0        thread pool                           2            1
+  pyarrow 26.0.1      CPU pool                              8            1
+  joblib 1.6.0        workers for n_jobs=-1                 2            2
+                      OMP_NUM_THREADS in each of 2 workers  1            1
+  scikit-learn 1.9.1  OpenMP threads                        2            1
+  xgboost 3.4.1       training threads                      2            1
+  lightgbm 4.7.0      training threads                      8            1
+  onnxruntime 1.32.0  default session                       8            1

@@ -1,0 +1,27 @@
+16 runs, in this order: plain, rightthreads, rightthreads, plain, plain, rightthreads, rightthreads, plain, plain, rightthreads, rightthreads, plain, plain, rightthreads, rightthreads, plain
+Limit: cpu.max "200000 100000", cpuset 0-7, os.cpu_count() 8, aarch64, Python 3.12.16
+First run started 2026-12-09T05:27:38Z, last run started 2026-12-09T05:52:13Z
+
+NumPy 2.5.5: 2000x2000 float64 matrix product
+20 timed calls per run, 8 runs per condition. Times are seconds per call.
+  condition     threads  mean    lowest run  highest run  median call  slowest call  periods paused
+  plain         8        2.3324  1.0850      3.8238       2.0913       8.4743        3716 of 3742
+  rightthreads  2        1.8663  0.5590      3.5687       1.8988       7.0837        1075 of 2985
+  plain / rightthreads, mean seconds per call: 1.25
+  the same ratio inside each block of four runs: 2.07, 1.53, 1.22, 0.97
+  lowest and highest block: 0.97 and 2.07
+  mean of each run, in the order they ran:
+    plain         1.0850  1.5354  1.6393  2.6399  2.7246  3.3579  3.8238  1.8532
+    rightthreads  0.5590  0.7070  0.9234  1.8795  2.5700  2.4144  2.3081  3.5687
+
+PyTorch 2.15.0+cpu: 3x3 convolution, 64 channels, batch 16 of 56x56
+200 timed calls per run, 8 runs per condition. Times are seconds per call.
+  condition     threads  mean    lowest run  highest run  median call  slowest call  periods paused
+  plain         8        0.1472  0.0599      0.2996       0.1080       2.2216        2042 of 2356
+  rightthreads  2        0.2215  0.0856      0.3103       0.1997       1.3473        286 of 3544
+  plain / rightthreads, mean seconds per call: 0.66
+  the same ratio inside each block of four runs: 0.56, 0.72, 0.80, 0.53
+  lowest and highest block: 0.53 and 0.80
+  mean of each run, in the order they ran:
+    plain         0.0599  0.0895  0.1059  0.1779  0.1650  0.2996  0.1209  0.1587
+    rightthreads  0.1191  0.1474  0.0856  0.3103  0.2765  0.3013  0.2818  0.2498

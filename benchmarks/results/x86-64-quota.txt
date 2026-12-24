@@ -1,0 +1,212 @@
+# Linux 6.8.0-151-generic, x86_64, AMD EPYC 7443 24-Core Processor, 48 CPUs
+# GPUs: 2 NVIDIA RTX PRO 4000 Blackwell
+# source ec0bb75c3c0494b748c070c07d996aa61316bc4f5303d86609d1bf9852e61637 (benchmarks/source_hash.py)
+
+=== with benchmarks/requirements.txt
+$ rightthreads report
+rightthreads 0.1.0
+
+Detected
+  machine             48 CPUs
+  scheduler affinity  48 CPUs
+  cgroup v2 cpuset    48 CPUs     /sys/fs/cgroup/cpuset.cpus.effective
+  cgroup v2 quota     16.15 CPUs  /sys/fs/cgroup/cpu.max holds "1615000 100000"
+
+Usable: 17 CPUs (cgroup v2 quota of 16.15 CPUs, rounded up, on a machine with 48)
+
+Environment variables that `rightthreads run` would give the command
+  OMP_NUM_THREADS           17  set
+  OPENBLAS_NUM_THREADS      -   left: unset, so it follows OMP_NUM_THREADS
+  MKL_NUM_THREADS           -   left: unset, so it follows OMP_NUM_THREADS
+  BLIS_NUM_THREADS          -   left: unset, so it follows OMP_NUM_THREADS
+  NUMEXPR_NUM_THREADS       -   left: unset, so it follows OMP_NUM_THREADS
+  NUMBA_NUM_THREADS         17  set
+  POLARS_MAX_THREADS        17  set
+  TF_NUM_INTRAOP_THREADS    17  set
+  TF_NUM_INTEROP_THREADS    17  set
+  ORT_INTRA_OP_NUM_THREADS  17  set
+  ORT_INTER_OP_NUM_THREADS  17  set
+  PYTHON_CPU_COUNT          17  set
+
+Libraries found here, each started in a fresh process. A count is the library's own answer,
+or the threads it started for a small job where it has no way to ask.
+  library             pool                                  threads now  with rightthreads
+  python 3.12.15      os.cpu_count()                        48           48                 PYTHON_CPU_COUNT is read by Python 3.13 and newer
+  numpy 2.5.5         openblas 0.3.34.237.2                 48           17
+  scipy 1.18.1        openblas 0.3.31.dev                   48           17
+  torch 2.15.0+cpu    intra-op                              24           17
+                      inter-op                              48           48                 no variable for this pool. apply() sizes it after import.
+  numexpr 2.14.2      threads                               16           17
+  numba 0.68.1        threads                               48           17
+  polars 2.2.0        thread pool                           16           17
+  pyarrow 26.0.1      CPU pool                              48           17
+  joblib 1.6.0        workers for n_jobs=-1                 17           17
+                      OMP_NUM_THREADS in each of 2 workers  8            17                 above joblib's own share. See --workers.
+  scikit-learn 1.9.1  OpenMP threads                        17           17
+  xgboost 3.4.1       training threads                      17           17
+  lightgbm 4.7.0      training threads                      48           17
+  onnxruntime 1.32.0  default session                       48           17
+
+=== with TensorFlow
+$ rightthreads report
+rightthreads 0.1.0
+
+Detected
+  machine             48 CPUs
+  scheduler affinity  48 CPUs
+  cgroup v2 cpuset    48 CPUs     /sys/fs/cgroup/cpuset.cpus.effective
+  cgroup v2 quota     16.15 CPUs  /sys/fs/cgroup/cpu.max holds "1615000 100000"
+
+Usable: 17 CPUs (cgroup v2 quota of 16.15 CPUs, rounded up, on a machine with 48)
+
+Environment variables that `rightthreads run` would give the command
+  OMP_NUM_THREADS           17  set
+  OPENBLAS_NUM_THREADS      -   left: unset, so it follows OMP_NUM_THREADS
+  MKL_NUM_THREADS           -   left: unset, so it follows OMP_NUM_THREADS
+  BLIS_NUM_THREADS          -   left: unset, so it follows OMP_NUM_THREADS
+  NUMEXPR_NUM_THREADS       -   left: unset, so it follows OMP_NUM_THREADS
+  NUMBA_NUM_THREADS         17  set
+  POLARS_MAX_THREADS        17  set
+  TF_NUM_INTRAOP_THREADS    17  set
+  TF_NUM_INTEROP_THREADS    17  set
+  ORT_INTRA_OP_NUM_THREADS  17  set
+  ORT_INTER_OP_NUM_THREADS  17  set
+  PYTHON_CPU_COUNT          17  set
+
+Libraries found here, each started in a fresh process. A count is the library's own answer,
+or the threads it started for a small job where it has no way to ask.
+  library            pool                   threads now  with rightthreads
+  python 3.12.15     os.cpu_count()         48           48                 PYTHON_CPU_COUNT is read by Python 3.13 and newer
+  numpy 2.5.5        openblas 0.3.34.237.2  48           17
+  tensorflow 2.22.0  intra-op               48           17
+                     inter-op               48           17
+
+=== with benchmarks/requirements-older.txt
+$ rightthreads report
+rightthreads 0.1.0
+
+Detected
+  machine             48 CPUs
+  scheduler affinity  48 CPUs
+  cgroup v2 cpuset    48 CPUs     /sys/fs/cgroup/cpuset.cpus.effective
+  cgroup v2 quota     16.15 CPUs  /sys/fs/cgroup/cpu.max holds "1615000 100000"
+
+Usable: 17 CPUs (cgroup v2 quota of 16.15 CPUs, rounded up, on a machine with 48)
+
+Environment variables that `rightthreads run` would give the command
+  OMP_NUM_THREADS           17  set
+  OPENBLAS_NUM_THREADS      -   left: unset, so it follows OMP_NUM_THREADS
+  MKL_NUM_THREADS           -   left: unset, so it follows OMP_NUM_THREADS
+  BLIS_NUM_THREADS          -   left: unset, so it follows OMP_NUM_THREADS
+  NUMEXPR_NUM_THREADS       -   left: unset, so it follows OMP_NUM_THREADS
+  NUMBA_NUM_THREADS         17  set
+  POLARS_MAX_THREADS        17  set
+  TF_NUM_INTRAOP_THREADS    17  set
+  TF_NUM_INTEROP_THREADS    17  set
+  ORT_INTRA_OP_NUM_THREADS  17  set
+  ORT_INTER_OP_NUM_THREADS  17  set
+  PYTHON_CPU_COUNT          17  set
+
+Libraries found here, each started in a fresh process. A count is the library's own answer,
+or the threads it started for a small job where it has no way to ask.
+  library             pool                                  threads now  with rightthreads
+  python 3.11.17      os.cpu_count()                        48           48                 PYTHON_CPU_COUNT is read by Python 3.13 and newer
+  numpy 1.26.4        openblas 0.3.23.dev                   48           17
+  scipy 1.11.4        openblas 0.3.21.dev                   48           17
+  torch 2.1.2+cpu     intra-op                              24           17
+                      inter-op                              24           24                 no variable for this pool. apply() sizes it after import.
+  numexpr 2.8.7       threads                               8            17
+  numba 0.58.1        threads                               48           17
+  polars 0.20.31      thread pool                           16           17
+  pyarrow 14.0.2      CPU pool                              48           17
+  joblib 1.2.0        workers for n_jobs=-1                 17           17
+                      OMP_NUM_THREADS in each of 2 workers  8            17                 above joblib's own share. See --workers.
+  scikit-learn 1.3.2  OpenMP threads                        17           17
+  xgboost 2.0.3       training threads                      17           17
+  lightgbm 4.1.0      training threads                      48           17
+  onnxruntime 1.28.0  default session                       48           48                 its variables are read by version 1.29 and newer. Use ort_session_options().
+
+=== ONNX Runtime 1.28.0, and then 1.29.0
+$ rightthreads run -- python ort_session.py
+rightthreads: 17 CPUs (cgroup v2 quota of 16.15 CPUs, rounded up, on a machine with 48). Set 8 variables to 17.
+default options:       48 threads
+ort_session_options(): 17 threads
+
+$ rightthreads run -- python ort_session.py
+rightthreads: 17 CPUs (cgroup v2 quota of 16.15 CPUs, rounded up, on a machine with 48). Set 8 variables to 17.
+default options:       17 threads
+ort_session_options(): 17 threads
+
+=== with GPU builds
+$ python -c 'import torch; print(torch.__version__, torch.cuda.is_available())'
+2.16.0+cu132 True
+
+$ rightthreads report
+rightthreads 0.1.0
+
+Detected
+  machine             48 CPUs
+  scheduler affinity  48 CPUs
+  cgroup v2 cpuset    48 CPUs     /sys/fs/cgroup/cpuset.cpus.effective
+  cgroup v2 quota     16.15 CPUs  /sys/fs/cgroup/cpu.max holds "1615000 100000"
+
+Usable: 17 CPUs (cgroup v2 quota of 16.15 CPUs, rounded up, on a machine with 48)
+
+Environment variables that `rightthreads run` would give the command
+  OMP_NUM_THREADS           17  set
+  OPENBLAS_NUM_THREADS      -   left: unset, so it follows OMP_NUM_THREADS
+  MKL_NUM_THREADS           -   left: unset, so it follows OMP_NUM_THREADS
+  BLIS_NUM_THREADS          -   left: unset, so it follows OMP_NUM_THREADS
+  NUMEXPR_NUM_THREADS       -   left: unset, so it follows OMP_NUM_THREADS
+  NUMBA_NUM_THREADS         17  set
+  POLARS_MAX_THREADS        17  set
+  TF_NUM_INTRAOP_THREADS    17  set
+  TF_NUM_INTEROP_THREADS    17  set
+  ORT_INTRA_OP_NUM_THREADS  17  set
+  ORT_INTER_OP_NUM_THREADS  17  set
+  PYTHON_CPU_COUNT          17  set
+
+Libraries found here, each started in a fresh process. A count is the library's own answer,
+or the threads it started for a small job where it has no way to ask.
+  library             pool                   threads now  with rightthreads
+  python 3.12.15      os.cpu_count()         48           48                 PYTHON_CPU_COUNT is read by Python 3.13 and newer
+  numpy 2.5.5         openblas 0.3.34.237.2  48           17
+  scipy 1.18.1        openblas 0.3.31.dev    48           17
+  torch 2.16.0+cu132  intra-op               24           17
+                      inter-op               48           48                 no variable for this pool. apply() sizes it after import.
+  xgboost 3.5.0       training threads       17           17
+  onnxruntime 1.32.0  default session        48           17
+
+=== NumPy with MKL
+$ python busy_threads.py
+NumPy 2.5.5. Threads at work in a matrix product: 24 before apply(), 17 after
+  mkl 2026.3-Product (libmkl_rt.so.3)  24 -> 17  set: for the calling thread only
+  openmp (libomp.so)                   48 -> 17  set: for the calling thread only
+
+$ MKL_NUM_THREADS=6 python busy_threads.py
+NumPy 2.5.5. Threads at work in a matrix product: 6 before apply(), 6 after
+  mkl 2026.3-Product (libmkl_rt.so.3)  6         kept: MKL_NUM_THREADS was set by you
+  openmp (libomp.so)                   48 -> 17  set: for the calling thread only
+
+$ OMP_NUM_THREADS=6 python busy_threads.py
+NumPy 2.5.5. Threads at work in a matrix product: 6 before apply(), 6 after
+  mkl 2026.3-Product (libmkl_rt.so.3)  6  kept: OMP_NUM_THREADS was set by you
+  openmp (libomp.so)                   6  kept: OMP_NUM_THREADS was set by you
+
+$ rightthreads run -- python busy_threads.py
+rightthreads: 17 CPUs (cgroup v2 quota of 16.15 CPUs, rounded up, on a machine with 48). Set 8 variables to 17.
+NumPy 2.5.5. Threads at work in a matrix product: 17 before apply(), 17 after
+  mkl 2026.3-Product (libmkl_rt.so.3)  17  left: already small enough
+  openmp (libomp.so)                   17  left: already small enough
+
+=== the test suite
+libraries, Python 3.12.15: 913 passed, 7 skipped in 125.89s (0:02:05), exit status 0
+tensorflow, Python 3.12.15: 877 passed, 43 skipped in 65.30s (0:01:05), exit status 0
+older, Python 3.11.17: 913 passed, 7 skipped in 125.89s (0:02:05), exit status 0
+gpu-builds, Python 3.12.15: 884 passed, 36 skipped in 85.61s (0:01:25), exit status 0
+plain-3.10, Python 3.10.22: 860 passed, 60 skipped in 41.31s, exit status 0
+plain-3.11, Python 3.11.17: 860 passed, 60 skipped in 40.86s, exit status 0
+plain-3.12, Python 3.12.15: 860 passed, 60 skipped in 39.09s, exit status 0
+plain-3.13, Python 3.13.16: 861 passed, 59 skipped in 39.55s, exit status 0
+plain-3.14, Python 3.14.8: 861 passed, 59 skipped in 42.15s, exit status 0
+plain-3.15, Python 3.15.0: 861 passed, 59 skipped in 41.19s, exit status 0

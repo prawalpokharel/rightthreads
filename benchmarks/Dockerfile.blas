@@ -1,0 +1,37 @@
+# Images whose NumPy runs on another BLAS than the one in NumPy's wheels.
+# Build from the repository root, for each of the names in benchmarks/record.sh:
+#   docker build -f benchmarks/Dockerfile.blas --build-arg NUMPY=fedora -t rightthreads-blas:fedora .
+ARG NUMPY=fedora
+
+# OpenBLAS built on OpenMP, behind FlexiBLAS.
+FROM fedora:43 AS fedora
+RUN dnf install -y -q python3-numpy python3-threadpoolctl && dnf clean all
+
+FROM debian:13-slim AS debian-openblas
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends libopenblas0-openmp python3-numpy python3-threadpoolctl \
+    && rm -rf /var/lib/apt/lists/*
+
+FROM debian:13-slim AS debian-blis
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends libblis4-openmp python3-numpy python3-threadpoolctl \
+    && rm -rf /var/lib/apt/lists/*
+
+# What Debian installs with NumPy when nothing else is asked for.
+FROM debian:13-slim AS debian-reference
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends python3-numpy python3-threadpoolctl \
+    && rm -rf /var/lib/apt/lists/*
+
+# NumPy and PyTorch share the libraries of the conda environment.
+FROM mambaorg/micromamba:latest AS conda
+RUN micromamba create -y -n env -c conda-forge python=3.12 numpy pytorch-cpu threadpoolctl \
+    && micromamba clean -a -y
+ENV PATH=/opt/conda/envs/env/bin:/usr/bin:/bin
+ENTRYPOINT []
+
+FROM ${NUMPY}
+COPY src /src
+COPY benchmarks/busy_threads.py /bench/
+ENV PYTHONPATH=/src
+WORKDIR /bench

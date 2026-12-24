@@ -1,0 +1,18 @@
+Where the timed runs in this folder were recorded
+
+Host:   MacBook Air (Mac14,15), Apple M2 with 4 performance and 4 efficiency cores, 16 GB, no fan,
+        macOS 26.6.2.
+Guest:  QEMU 11.1.3 with the macOS Hypervisor framework, 8 virtual CPUs, 6 GB, Debian 13.
+        Docker ran inside the guest. abba-environment.txt lists its version and the packages.
+
+The host was busy. Other programs ran during every timed run, and the guest's 8 virtual CPUs shared
+the host's 8 cores with them. Below is the host's 1-minute load average, sampled every 10 seconds
+with `sysctl -n vm.loadavg` while each set of timed runs went on. A load of 8 would mean that every
+core was busy. host-load.txt has every sample.
+
+abba.jsonl: 2026-12-09 05:27 to 05:53 UTC, 144 samples, lowest 59.9, median 129.5, highest 186.5
+abba-of-4.jsonl: 2026-12-09 05:53 to 06:22 UTC, 161 samples, lowest 83.0, median 153.8, highest 230.8
+
+The runs alternate (plain, rightthreads, rightthreads, plain), so that a drift in the host's load
+falls on both conditions. The four efficiency cores are slower than the four performance cores, and
+that was not measured separately.

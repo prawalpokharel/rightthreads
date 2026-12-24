@@ -1,0 +1,54 @@
+# macOS 26.6.2, arm64, 8 CPUs
+
+$ rightthreads count
+8
+
+$ rightthreads run -- python3 -c 'import os; print(os.environ.get("OMP_NUM_THREADS"))'
+rightthreads: 8 CPUs (the whole machine, no lower limit found). Nothing changed.
+None
+
+$ rightthreads run --cpus 2 -- python3 -c 'import os; print(os.environ.get("OMP_NUM_THREADS"))'
+rightthreads: 2 CPUs (the count you gave). Set 8 variables to 2.
+2
+
+$ PYTHON_CPU_COUNT=16 rightthreads run -- true
+rightthreads: 16 CPUs (PYTHON_CPU_COUNT is set). Warning: PYTHON_CPU_COUNT=16 is above the 8 CPUs of the machine, and is used because you set it. Set 7 variables to 16. Kept PYTHON_CPU_COUNT=16 (set by you).
+
+$ python3 -c 'import numpy, rightthreads; r = rightthreads.apply(cpus=2); print(r.summary()); print(*(c.detail for c in r.changes if c.action == "failed"))'
+rightthreads: 2 CPUs (the count you gave). Set 8 variables to 2. Could not resize numpy.
+threadpoolctl 3.8.0 does not list NumPy's BLAS (accelerate), so it keeps its size
+
+$ rightthreads report --cpus 2
+rightthreads 0.1.0
+
+Detected
+  machine             8 CPUs
+  scheduler affinity  not available on this platform
+  cgroup              none found
+  --cpus / cpus=      2 CPUs
+
+Usable: 2 CPUs (the count you gave)
+
+Environment variables that `rightthreads run` would give the command
+  OMP_NUM_THREADS           2  set
+  OPENBLAS_NUM_THREADS      -  left: unset, so it follows OMP_NUM_THREADS
+  MKL_NUM_THREADS           -  left: unset, so it follows OMP_NUM_THREADS
+  BLIS_NUM_THREADS          -  left: unset, so it follows OMP_NUM_THREADS
+  NUMEXPR_NUM_THREADS       -  left: unset, so it follows OMP_NUM_THREADS
+  NUMBA_NUM_THREADS         2  set
+  POLARS_MAX_THREADS        2  set
+  TF_NUM_INTRAOP_THREADS    2  set
+  TF_NUM_INTEROP_THREADS    2  set
+  ORT_INTRA_OP_NUM_THREADS  2  set
+  ORT_INTER_OP_NUM_THREADS  2  set
+  PYTHON_CPU_COUNT          2  set
+
+Libraries found here, each started in a fresh process. A count is the library's own answer,
+or the threads it started for a small job where it has no way to ask.
+  library         pool                                  threads now  with rightthreads
+  python 3.12.11  os.cpu_count()                        8            8                  PYTHON_CPU_COUNT is read by Python 3.13 and newer
+  numexpr 2.14.2  threads                               8            2
+  joblib 1.6.0    workers for n_jobs=-1                 8            8                  joblib counts the CPUs itself. LOKY_MAX_CPU_COUNT limits it.
+                  OMP_NUM_THREADS in each of 2 workers  4            2
+  numpy 2.5.5  threadpoolctl cannot read accelerate
+

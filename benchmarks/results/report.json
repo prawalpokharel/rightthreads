@@ -1,0 +1,246 @@
+{
+  "version": "0.1.0",
+  "cpus": 2,
+  "workers": 1,
+  "earlier": null,
+  "threads": 2,
+  "detection": {
+    "effective": 2,
+    "decided_by": "quota",
+    "machine": 8,
+    "affinity": 8,
+    "cpuset": 8,
+    "cpuset_source": "/sys/fs/cgroup/cpuset.cpus.effective",
+    "quota": 2.0,
+    "quota_source": "/sys/fs/cgroup/cpu.max",
+    "quota_raw": "200000 100000",
+    "cgroup_version": "v2",
+    "python_cpu_count": null,
+    "python_cpu_count_source": null,
+    "requested": null,
+    "rounding": "up",
+    "notes": [],
+    "warnings": [],
+    "limited": true
+  },
+  "environment": [
+    {
+      "name": "OMP_NUM_THREADS",
+      "kind": "env",
+      "action": "set",
+      "before": null,
+      "after": "2",
+      "detail": ""
+    },
+    {
+      "name": "OPENBLAS_NUM_THREADS",
+      "kind": "env",
+      "action": "left",
+      "before": null,
+      "after": null,
+      "detail": "unset, so it follows OMP_NUM_THREADS"
+    },
+    {
+      "name": "MKL_NUM_THREADS",
+      "kind": "env",
+      "action": "left",
+      "before": null,
+      "after": null,
+      "detail": "unset, so it follows OMP_NUM_THREADS"
+    },
+    {
+      "name": "BLIS_NUM_THREADS",
+      "kind": "env",
+      "action": "left",
+      "before": null,
+      "after": null,
+      "detail": "unset, so it follows OMP_NUM_THREADS"
+    },
+    {
+      "name": "NUMEXPR_NUM_THREADS",
+      "kind": "env",
+      "action": "left",
+      "before": null,
+      "after": null,
+      "detail": "unset, so it follows OMP_NUM_THREADS"
+    },
+    {
+      "name": "NUMBA_NUM_THREADS",
+      "kind": "env",
+      "action": "set",
+      "before": null,
+      "after": "2",
+      "detail": ""
+    },
+    {
+      "name": "POLARS_MAX_THREADS",
+      "kind": "env",
+      "action": "set",
+      "before": null,
+      "after": "2",
+      "detail": ""
+    },
+    {
+      "name": "TF_NUM_INTRAOP_THREADS",
+      "kind": "env",
+      "action": "set",
+      "before": null,
+      "after": "2",
+      "detail": ""
+    },
+    {
+      "name": "TF_NUM_INTEROP_THREADS",
+      "kind": "env",
+      "action": "set",
+      "before": null,
+      "after": "2",
+      "detail": ""
+    },
+    {
+      "name": "ORT_INTRA_OP_NUM_THREADS",
+      "kind": "env",
+      "action": "set",
+      "before": null,
+      "after": "2",
+      "detail": ""
+    },
+    {
+      "name": "ORT_INTER_OP_NUM_THREADS",
+      "kind": "env",
+      "action": "set",
+      "before": null,
+      "after": "2",
+      "detail": ""
+    },
+    {
+      "name": "PYTHON_CPU_COUNT",
+      "kind": "env",
+      "action": "set",
+      "before": null,
+      "after": "2",
+      "detail": ""
+    }
+  ],
+  "libraries": [
+    {
+      "library": "python",
+      "version": "3.12.16",
+      "pool": "os.cpu_count()",
+      "threads_now": 8,
+      "threads_with_rightthreads": 8,
+      "note": "PYTHON_CPU_COUNT is read by Python 3.13 and newer"
+    },
+    {
+      "library": "numpy",
+      "version": "2.5.5",
+      "pool": "openblas 0.3.34.237.2",
+      "threads_now": 8,
+      "threads_with_rightthreads": 2,
+      "note": ""
+    },
+    {
+      "library": "scipy",
+      "version": "1.18.1",
+      "pool": "openblas 0.3.31.dev",
+      "threads_now": 8,
+      "threads_with_rightthreads": 2,
+      "note": ""
+    },
+    {
+      "library": "torch",
+      "version": "2.15.0+cpu",
+      "pool": "intra-op",
+      "threads_now": 8,
+      "threads_with_rightthreads": 2,
+      "note": ""
+    },
+    {
+      "library": "torch",
+      "version": "2.15.0+cpu",
+      "pool": "inter-op",
+      "threads_now": 8,
+      "threads_with_rightthreads": 8,
+      "note": "no variable for this pool. apply() sizes it after import."
+    },
+    {
+      "library": "numexpr",
+      "version": "2.14.2",
+      "pool": "threads",
+      "threads_now": 8,
+      "threads_with_rightthreads": 2,
+      "note": ""
+    },
+    {
+      "library": "numba",
+      "version": "0.68.1",
+      "pool": "threads",
+      "threads_now": 8,
+      "threads_with_rightthreads": 2,
+      "note": ""
+    },
+    {
+      "library": "polars",
+      "version": "2.2.0",
+      "pool": "thread pool",
+      "threads_now": 2,
+      "threads_with_rightthreads": 2,
+      "note": ""
+    },
+    {
+      "library": "pyarrow",
+      "version": "26.0.1",
+      "pool": "CPU pool",
+      "threads_now": 8,
+      "threads_with_rightthreads": 2,
+      "note": ""
+    },
+    {
+      "library": "joblib",
+      "version": "1.6.0",
+      "pool": "workers for n_jobs=-1",
+      "threads_now": 2,
+      "threads_with_rightthreads": 2,
+      "note": ""
+    },
+    {
+      "library": "joblib",
+      "version": "1.6.0",
+      "pool": "OMP_NUM_THREADS in each of 2 workers",
+      "threads_now": 1,
+      "threads_with_rightthreads": 2,
+      "note": "above joblib's own share. See --workers."
+    },
+    {
+      "library": "scikit-learn",
+      "version": "1.9.1",
+      "pool": "OpenMP threads",
+      "threads_now": 2,
+      "threads_with_rightthreads": 2,
+      "note": ""
+    },
+    {
+      "library": "xgboost",
+      "version": "3.4.1",
+      "pool": "training threads",
+      "threads_now": 2,
+      "threads_with_rightthreads": 2,
+      "note": ""
+    },
+    {
+      "library": "lightgbm",
+      "version": "4.7.0",
+      "pool": "training threads",
+      "threads_now": 8,
+      "threads_with_rightthreads": 2,
+      "note": ""
+    },
+    {
+      "library": "onnxruntime",
+      "version": "1.32.0",
+      "pool": "default session",
+      "threads_now": 8,
+      "threads_with_rightthreads": 2,
+      "note": ""
+    }
+  ]
+}

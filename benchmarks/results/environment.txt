@@ -1,0 +1,115 @@
+docker:  26.1.5+dfsg1, Debian GNU/Linux 13 (trixie)
+kernel:  6.12.121+deb13-arm64 aarch64
+CPUs:    8
+memory:  4102520832 bytes
+cgroup:  v2, systemd driver
+image:   sha256:c1af8315dd8e98af39322728d8f03859ed5b9a04343acfe63efb4b012c60241e
+source:  ec0bb75c3c0494b748c070c07d996aa61316bc4f5303d86609d1bf9852e61637 (benchmarks/source_hash.py)
+
+Packages in rightthreads-bench:
+cloudpickle==3.1.3
+filelock==4.3.2
+flatbuffers==25.12.19
+fsspec==2026.9.0
+Jinja2==3.1.6
+joblib==1.6.0
+lightgbm==4.7.0
+llvmlite==0.50.0
+MarkupSafe==3.0.4
+mpmath==1.3.0
+narwhals==2.30.0
+networkx==3.7
+numba==0.68.1
+numexpr==2.14.2
+numpy==2.5.5
+nvidia-nccl-cu13==2.32.7
+onnxruntime==1.32.0
+packaging==26.4
+polars==2.2.0
+polars-runtime-32==2.2.0
+protobuf==7.36.2
+pyarrow==26.0.1
+rightthreads @ file:///src
+scikit-learn==1.9.1
+scipy==1.18.1
+setuptools==84.2.1
+sympy==1.14.0
+threadpoolctl==3.8.0
+torch==2.15.0+cpu
+typing_extensions==4.16.0
+xgboost==3.4.1
+
+Packages in rightthreads-bench-tf:
+absl-py==2.5.1
+astunparse==1.6.3
+certifi==2026.11.20
+charset-normalizer==3.5.3
+flatbuffers==25.12.19
+gast==0.7.0
+google-pasta==0.2.0
+grpcio==1.86.0
+h5py==3.14.0
+idna==3.21
+keras==3.16.0
+libclang==18.1.1
+markdown-it-py==4.3.0
+mdurl==0.1.2
+ml_dtypes==0.7.0
+namex==0.1.0
+numpy==2.5.5
+opt_einsum==3.4.0
+optree==0.20.0
+packaging==26.4
+protobuf==7.36.2
+Pygments==2.21.0
+requests==2.34.2
+rich==15.0.0
+rightthreads @ file:///src
+six==1.17.0
+tensorflow==2.22.0
+termcolor==3.3.0
+threadpoolctl==3.8.0
+typing_extensions==4.16.0
+urllib3==2.8.0
+wheel==0.48.0
+wrapt==2.5.2
+
+Numeric packages in rightthreads-blas:fedora:
+flexiblas-3.5.0-1.fc43.aarch64
+flexiblas-netlib-3.5.0-1.fc43.aarch64
+flexiblas-openblas-openmp-3.5.0-1.fc43.aarch64
+libgomp-15.3.1-1.fc43.aarch64
+openblas-0.3.29-2.fc43.aarch64
+openblas-openmp-0.3.29-2.fc43.aarch64
+python3-numpy-2.3.5-1.fc43.aarch64
+python3-numpy-f2py-2.3.5-1.fc43.aarch64
+python3-threadpoolctl-3.5.0-10.fc43.noarch
+
+Numeric packages in rightthreads-blas:debian-openblas:
+libgomp1:arm64	14.2.0-19
+libopenblas0-openmp:arm64	0.3.29+ds-3
+python3-numpy	1:2.2.4+ds-1
+python3-numpy-dev:arm64	1:2.2.4+ds-1
+python3-threadpoolctl	3.1.0-1
+
+Numeric packages in rightthreads-blas:debian-blis:
+libblis4-openmp:arm64	1.1-2
+libgomp1:arm64	14.2.0-19
+python3-numpy	1:2.2.4+ds-1
+python3-numpy-dev:arm64	1:2.2.4+ds-1
+python3-threadpoolctl	3.1.0-1
+
+Numeric packages in rightthreads-blas:debian-reference:
+libblas3:arm64	3.12.1-6
+python3-numpy	1:2.2.4+ds-1
+python3-numpy-dev:arm64	1:2.2.4+ds-1
+python3-threadpoolctl	3.1.0-1
+
+Numeric packages in rightthreads-blas:conda:
+libblas-3.11.0-12_haddc8a3_openblas.json
+libopenblas-0.3.34-openmp_hcf905d8_2.json
+llvm-openmp-23.1.7-hde6636f_0.json
+numpy-2.5.5-py312hfb93532_1.json
+pytorch-2.15.0-cpu_generic_py312_hf74e2a4_4.json
+pytorch-cpu-2.15.0-cpu_generic_he1d5a87_4.json
+threadpoolctl-3.8.0-pyhc455866_0.json
