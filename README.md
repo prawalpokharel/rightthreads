@@ -12,10 +12,15 @@ A container limited to 2 CPUs on an 8-CPU host still shows 8 CPUs to the program
 PyTorch, ONNX Runtime and others size their thread pools for the whole machine. The kernel enforces the
 limit by pausing the whole container once its threads have used the quota for the current 100 ms period.
 
-On a rented 48-CPU machine, in a container limited to 16.15 CPUs, a NumPy matrix product ran 5.2 times as
-fast under `rightthreads run` and a PyTorch convolution 1.6 times. Fewer threads can also be slower, when a
-program stays within its limit anyway. With pauses between the calls, a larger convolution took 16%
-longer. These are small workloads on one machine, so time your own program both ways.
+How much time that costs depends on the program. In a container limited to 2 CPUs on a machine with 64, a
+short PyTorch training run took 242 s, and 12 s under `rightthreads run`. A pandas and NumPy pipeline took
+134 s and 23 s. With a limit of 16 CPUs the training was 5.5 times as fast and the pipeline 1.9 times.
+
+rightthreads can also make a program slower. joblib divides the CPUs among its workers itself, so a
+scikit-learn grid search had nothing to gain, and under a plain `rightthreads run` with 16 CPUs it took over
+nine times as long. Such programs need `--workers`, as described under "Use". A program that stays within
+its limit anyway can lose by having fewer threads. A PyTorch convolution with pauses between the calls took
+16% longer. These are small programs on two kinds of machine, so time your own both ways.
 
 This is version 0.1.0. It reads Linux cgroups, so it acts in Linux containers. On macOS it finds no limit
 and changes nothing, unless you give it a CPU count or `--workers`. Windows has not been run.
@@ -167,6 +172,8 @@ Child processes inherit the variables, so a program that starts N worker process
 size. `--workers N`, or `apply(workers=N)`, gives each pool the CPUs divided by N. This matters most with
 joblib and `torchrun`. On their own both limit the threads of each process they start, but only through
 variables that are unset, and a plain `rightthreads run` sets `OMP_NUM_THREADS` to the full count.
+scikit-learn and joblib start one worker for each CPU with `n_jobs=-1`. The command for that is
+`rightthreads run --workers "$(rightthreads count)" -- COMMAND`.
 
 To look without changing anything, `rightthreads report` prints what was detected, the variables it
 would set, and the threads each installed library starts now and would start (`--json` gives JSON).

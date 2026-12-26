@@ -137,6 +137,37 @@ def test_programs_are_summarised_one_by_one(tmp_path):
     assert "printed by 2 runs: rightthreads" in done.stdout
 
 
+def test_several_files_give_one_table(tmp_path):
+    workers = ["plain", "rightthreads", "with --workers", "with --workers", "rightthreads", "plain"]
+    seconds = {"plain": 30.0, "rightthreads": 300.0, "with --workers": 40.0}
+    small, middle = tmp_path / "small.jsonl", tmp_path / "middle.jsonl"
+    small_runs = [a_run(label, 10.0 if label == "plain" else 4.0) for label in workers if "--" not in label]
+    middle_runs = [
+        a_run(label, seconds[label], cpu_max="1615000 100000", stopped=label == "rightthreads")
+        for label in workers
+    ]
+    for path, runs in ((small, small_runs), (middle, middle_runs)):
+        path.write_text("".join(json.dumps(run) + "\n" for run in runs))
+    done = script("summarize_programs.py", str(small), str(middle))
+    assert done.returncode == 0, done.stderr
+    assert [" ".join(line.split()) for line in done.stdout.splitlines()] == [
+        "Mean seconds for the whole program, and in brackets plain / this:",
+        "limit program runs of each plain rightthreads with --workers",
+        "2 CPUs work.py --rows 5 2 10.0 4.0 (2.50)",
+        "16.15 CPUs work.py --rows 5 2 30.0 over 300.0 (under 0.10) 40.0 (0.75)",
+    ]
+
+
+@pytest.mark.parametrize("cpu_max", [None, "max 100000"])
+def test_runs_without_a_quota_are_named_so(tmp_path, cpu_max):
+    runs = [
+        a_run(label, 10.0, cpu_max=cpu_max) for label in ("plain", "rightthreads", "rightthreads", "plain")
+    ]
+    path = tmp_path / "runs.jsonl"
+    path.write_text("".join(json.dumps(run) + "\n" for run in runs))
+    assert script("summarize_programs.py", str(path), str(path)).stdout.count("no quota") == 2
+
+
 def test_missing_counters_are_said(tmp_path):
     order = ["plain", "rightthreads", "rightthreads", "plain"]
     runs = [a_run(label, 10.0) for label in order]

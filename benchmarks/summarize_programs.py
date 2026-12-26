@@ -1,6 +1,9 @@
 """Summarise the JSON lines written by run_programs.sh.
 
-    python benchmarks/summarize_programs.py benchmarks/results/programs-x86-64-quota.jsonl
+    python benchmarks/summarize_programs.py benchmarks/results/programs-2-cpus.jsonl
+
+With more than one file it prints a single table instead, with a line for each
+program and file.
 
 Every number is taken from complete blocks only, in which each condition ran
 twice, so that all conditions are weighted the same against a machine that
@@ -16,6 +19,7 @@ import sys
 from summarize import table
 
 PLAIN = "plain"
+SIZED = ("rightthreads", "with --workers")
 
 
 def split(runs: list[dict]) -> tuple[list[list[dict]], list[dict]]:
@@ -23,6 +27,18 @@ def split(runs: list[dict]) -> tuple[list[list[dict]], list[dict]]:
     size = 2 * len({run["label"] for run in runs})
     whole = len(runs) - len(runs) % size
     return [runs[start : start + size] for start in range(0, whole, size)], runs[whole:]
+
+
+def complete_blocks(program: str, runs: list[dict]) -> tuple[list[list[dict]], list[dict]]:
+    """The same as split, but it ends the script when the runs cannot be compared."""
+    blocks, left_over = split(runs)
+    labels = {run["label"] for run in runs}
+    for number, block in enumerate(blocks, start=1):
+        if any(sum(run["label"] == label for run in block) != 2 for label in labels):
+            raise SystemExit(f"{program}: block {number} does not hold two runs of each condition")
+    if PLAIN not in labels or not blocks:
+        raise SystemExit(f"{program}: there is no complete block with plain runs")
+    return blocks, left_over
 
 
 def mean_seconds(runs: list[dict], label: str) -> float:
@@ -37,6 +53,10 @@ def shown(run: dict) -> str:
     return f"{'over ' if run.get('stopped') else ''}{run['seconds']:.1f}"
 
 
+def mean_shown(runs: list[dict], label: str) -> str:
+    return f"{'over ' if was_stopped(runs, label) else ''}{mean_seconds(runs, label):.1f}"
+
+
 def ratio(runs: list[dict], label: str) -> str:
     """Plain seconds divided by this condition's. A run that was stopped would have taken longer."""
     value = f"{mean_seconds(runs, PLAIN) / mean_seconds(runs, label):.2f}"
@@ -46,13 +66,8 @@ def ratio(runs: list[dict], label: str) -> str:
 
 
 def summary(program: str, runs: list[dict]) -> str:
-    blocks, left_over = split(runs)
     labels = list(dict.fromkeys(run["label"] for run in runs))
-    for number, block in enumerate(blocks, start=1):
-        if any(sum(run["label"] == label for run in block) != 2 for label in labels):
-            raise SystemExit(f"{program}: block {number} does not hold two runs of each condition")
-    if PLAIN not in labels or not blocks:
-        raise SystemExit(f"{program}: there is no complete block with plain runs")
+    blocks, left_over = complete_blocks(program, runs)
     runs = [run for block in blocks for run in block]
 
     lines = [program, f"{2 * len(blocks)} runs per condition. Times are seconds for the whole program."]
@@ -69,7 +84,7 @@ def summary(program: str, runs: list[dict]) -> str:
         rows.append(
             (
                 label,
-                f"{'over ' if was_stopped(runs, label) else ''}{mean_seconds(runs, label):.1f}",
+                mean_shown(runs, label),
                 shown(mine[0]),
                 shown(mine[-1]),
                 f"{statistics.mean(run['cpu_seconds'] for run in mine):.0f}" if counted else "not counted",
@@ -90,23 +105,54 @@ def summary(program: str, runs: list[dict]) -> str:
     return "\n".join(lines)
 
 
-def main() -> int:
-    if len(sys.argv) != 2:
-        print(__doc__.strip(), file=sys.stderr)
-        return 2
-    with open(sys.argv[1]) as handle:
+def programs_in(runs: list[dict]) -> list[tuple[str, list[dict]]]:
+    names = dict.fromkeys(run["program"] for run in runs)
+    return [(name, [run for run in runs if run["program"] == name]) for name in names]
+
+
+def limit(run: dict) -> str:
+    quota, _, period = (run["cpu_max"] or "max").partition(" ")
+    return "no quota" if quota == "max" else f"{int(quota) / int(period):g} CPUs"
+
+
+def overview(files: list[list[dict]]) -> str:
+    rows = [("limit", "program", "runs of each", PLAIN, *SIZED)]
+    for program, every_run in (pair for runs in files for pair in programs_in(runs)):
+        blocks, _ = complete_blocks(program, every_run)
+        runs = [run for block in blocks for run in block]
+        labels = {run["label"] for run in runs}
+        cells = [
+            f"{mean_shown(runs, label)} ({ratio(runs, label)})" if label in labels else "" for label in SIZED
+        ]
+        rows.append((limit(runs[0]), program, str(2 * len(blocks)), mean_shown(runs, PLAIN), *cells))
+    return f"Mean seconds for the whole program, and in brackets plain / this:\n{table(rows)}"
+
+
+def read_runs(path: str) -> list[dict]:
+    with open(path) as handle:
         runs = [json.loads(line) for line in handle if line.strip()]
     if not runs:
-        print("there are no runs in the file", file=sys.stderr)
-        return 1
+        raise SystemExit(f"{path}: there are no runs in the file")
+    return runs
+
+
+def main() -> int:
+    if len(sys.argv) < 2:
+        print(__doc__.strip(), file=sys.stderr)
+        return 2
+    files = [read_runs(path) for path in sys.argv[1:]]
+    if len(files) > 1:
+        print(overview(files))
+        return 0
+    runs = files[0]
     first = runs[0]
     print(
         f'Limit: cpu.max "{first["cpu_max"]}", cpuset {first["cpuset"]}, '
         f"os.cpu_count() {first['os_cpu_count']}, {first['machine']}, Python {first['python']}"
     )
     print(f"First run started {runs[0]['started_utc']}, last run started {runs[-1]['started_utc']}")
-    for program in dict.fromkeys(run["program"] for run in runs):
-        print(f"\n{summary(program, [run for run in runs if run['program'] == program])}")
+    for program, its_runs in programs_in(runs):
+        print(f"\n{summary(program, its_runs)}")
     return 0
 
 

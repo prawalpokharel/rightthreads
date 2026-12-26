@@ -1,0 +1,8 @@
+Mean seconds for the whole program, and in brackets plain / this:
+  limit    program                                runs of each  plain  rightthreads             with --workers
+  2 CPUs   grid_search.py --rows 25000            8             64.7   87.0 (0.74)              64.5 (1.00)
+  2 CPUs   feature_pipeline.py --customers 50000  8             134.5  22.8 (5.90)
+  2 CPUs   train_cnn.py --images 640 --epochs 1   8             242.5  12.0 (20.24)
+  16 CPUs  grid_search.py --rows 120000           4             30.8   over 300.3 (under 0.10)  34.1 (0.90)
+  16 CPUs  feature_pipeline.py                    8             75.8   40.0 (1.90)
+  16 CPUs  train_cnn.py --images 5120             8             104.7  19.0 (5.52)

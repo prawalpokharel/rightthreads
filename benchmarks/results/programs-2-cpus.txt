@@ -1,0 +1,37 @@
+# Linux 5.15.0-1067-kvm, x86_64, Intel(R) Xeon(R) CPU E5-2673 v4 @ 2.30GHz, 64 CPUs
+# source ec0bb75c3c0494b748c070c07d996aa61316bc4f5303d86609d1bf9852e61637 (benchmarks/source_hash.py)
+# numpy 2.5.5, pandas 3.1.2, scikit-learn 1.9.1, joblib 1.6.0, torch 2.15.0+cpu
+# Without rightthreads:
+#   os.cpu_count()         64
+#   NumPy BLAS threads     64
+#   PyTorch intra-op       64
+#   joblib.cpu_count()     2
+
+Limit: cpu.max "200000 100000", cpuset 0-63, os.cpu_count() 64, x86_64, Python 3.12.16
+First run started 2026-12-26T05:35:39Z, last run started 2026-12-26T06:55:40Z
+
+grid_search.py --rows 25000
+8 runs per condition. Times are seconds for the whole program.
+  condition       mean  lowest run  highest run  CPU seconds  periods paused  plain / this
+  plain           64.7  64.3        65.6         126          4642 of 5178
+  rightthreads    87.0  82.6        89.7         171          6563 of 6958    0.74
+  with --workers  64.5  63.8        65.3         122          4521 of 5159    1.00
+  plain / rightthreads, in each block: 0.76, 0.73, 0.76, 0.73
+  plain / with --workers, in each block: 1.00, 1.02, 1.00, 1.00
+  printed by every run: best ROC AUC 0.9666 with l2_regularization 0.0, learning_rate 0.1, max_leaf_nodes 63
+
+feature_pipeline.py --customers 50000
+8 runs per condition. Times are seconds for the whole program.
+  condition     mean   lowest run  highest run  CPU seconds  periods paused  plain / this
+  plain         134.5  131.9       137.9        260          10044 of 10760
+  rightthreads  22.8   21.3        23.6         37           543 of 1824     5.90
+  plain / rightthreads, in each block: 5.87, 5.72, 6.07, 5.95
+  printed by every run: 50000 customers with 367 features, mean squared distance 50.973
+
+train_cnn.py --images 640 --epochs 1
+8 runs per condition. Times are seconds for the whole program.
+  condition     mean   lowest run  highest run  CPU seconds  periods paused  plain / this
+  plain         242.5  225.0       264.0        480          19027 of 19400
+  rightthreads  12.0   11.8        12.3         19           421 of 958      20.24
+  plain / rightthreads, in each block: 20.69, 20.52, 20.62, 19.12
+  printed by every run: 10 steps, test accuracy 0.886

@@ -311,7 +311,8 @@ one thread, and leaves `PYTHON_CPU_COUNT` at the CPU count.
 
 This matters most with joblib. It already divides the CPUs among its workers, but only through
 variables that are unset. A plain `rightthreads run` sets `OMP_NUM_THREADS` and `NUMBA_NUM_THREADS`, so
-OpenMP and Numba get the full count in each worker, which is worse than not using rightthreads at all.
+OpenMP and Numba get the full count in each worker, which is worse than not using rightthreads at all. A
+grid search with 16 workers took over nine times as long that way (see "Whole programs" below).
 OpenBLAS, MKL, BLIS and numexpr still get joblib's share. joblib works that out from the CPUs it sees
 itself. It takes a quota into account, but it sees a count that you gave with `--cpus` only on Python 3.13
 and newer, through `PYTHON_CPU_COUNT`. With `--workers` every variable is set, unless you set
@@ -436,6 +437,51 @@ libraries you have.
 
 ## The timed runs
 
+### Whole programs
+
+`benchmarks/programs/` has three small programs that work on made-up data:
+
+- `grid_search.py` searches for the best settings of a scikit-learn classifier. joblib starts one worker
+  process for each CPU it may use.
+- `feature_pipeline.py` turns a table of purchases into features of each customer with pandas, and groups
+  the customers with NumPy.
+- `train_cnn.py` trains a small PyTorch network on the CPU, with a DataLoader that has two workers.
+
+`benchmarks/run_programs.sh` timed each program from start to exit, in the order plain, rightthreads,
+rightthreads, plain. It did so four times over, and two times for the grid search with 16 CPUs. The grid
+search also ran with `--workers`, set to the number of CPUs in the limit. The containers had `--cpus=2` and
+`--cpus=16`, each in a rented virtual machine of its own with 64 CPUs (Intel Xeon E5-2673 v4):
+
+<!-- recorded: benchmarks/results/programs.txt -->
+```text
+Mean seconds for the whole program, and in brackets plain / this:
+  limit    program                                runs of each  plain  rightthreads             with --workers
+  2 CPUs   grid_search.py --rows 25000            8             64.7   87.0 (0.74)              64.5 (1.00)
+  2 CPUs   feature_pipeline.py --customers 50000  8             134.5  22.8 (5.90)
+  2 CPUs   train_cnn.py --images 640 --epochs 1   8             242.5  12.0 (20.24)
+  16 CPUs  grid_search.py --rows 120000           4             30.8   over 300.3 (under 0.10)  34.1 (0.90)
+  16 CPUs  feature_pipeline.py                    8             75.8   40.0 (1.90)
+  16 CPUs  train_cnn.py --images 5120             8             104.7  19.0 (5.52)
+```
+
+The work differs between the two limits, so compare times only within a line.
+
+The training and the pipeline gained, most under the small limit. On such a machine PyTorch and NumPy start
+64 threads each, which use up a small quota early in each period. With 2 CPUs the kernel paused the plain
+training in 98% of the periods, and the plain pipeline in 93%.
+
+The grid search gained nothing. joblib takes the quota into account itself and gives each worker its share
+of the CPUs, here one thread. It does so only while `OMP_NUM_THREADS` is unset, and a plain
+`rightthreads run` sets it to the full count. With 2 CPUs the search then took 34% longer. With 16 CPUs there
+were 16 workers with 16 threads each, and no run had ended after 300 s, when it was stopped. The table can
+only say "over" and "under" for these. With `--workers` the search took as long as without rightthreads under
+2 CPUs, and 11% longer under 16. The main process then has one thread too, and it does the last fit alone.
+
+`programs-2-cpus.txt` and `programs-16-cpus.txt` have the fastest and the slowest run, the ratio in each
+block, the pauses, and what the programs printed, which was the same in every run that ended.
+
+### Single operations
+
 `benchmarks/bench.py` times a NumPy matrix product and a PyTorch convolution. `benchmarks/run_abba.sh`
 runs it plain and under `rightthreads run`, in the order plain, rightthreads, rightthreads, plain, four
 times over.
@@ -528,24 +574,25 @@ Not verified:
 - Podman, gVisor, LXD with lxcfs, and Windows.
 - TensorFlow with its CUDA libraries, and AMD GPUs. `report` does not hide those.
 - OpenBLAS newer than 0.3.34, which has quota support of its own.
-- Timings of whole programs, and on other machines than the two above.
+- Timings on other machines than those named above, and of programs that also use a GPU.
 
 Detection reads `/proc/self/mountinfo` and the cgroup files without a time limit, so a kernel that is
 slow to answer delays the command by as much.
 
 ## How the recorded files were made
 
-Seven scripts in `benchmarks/` wrote the files in `benchmarks/results/`. `record.sh` records the
-container runs, `record_timed.sh` the timed runs, `detection_matrix.sh` checks detection under real
-kernel limits, `test_images.sh` runs the tests in containers, `kubernetes_matrix.sh` checks detection in
-the pods of a cluster, `record_here.sh` records a Linux machine without Docker, and `record_macos.sh`
-records the macOS file. The first four need Linux with Docker, `detection_matrix.sh` also needs systemd
-and sudo, and `kubernetes_matrix.sh` needs `kubectl` and a cluster.
+Eight scripts in `benchmarks/` wrote the files in `benchmarks/results/`. `record.sh` records the
+container runs, `record_timed.sh` the timed runs of single operations, `run_programs.sh` those of whole
+programs, `detection_matrix.sh` checks detection under real kernel limits, `test_images.sh` runs the tests
+in containers, `kubernetes_matrix.sh` checks detection in the pods of a cluster, `record_here.sh` records a
+Linux machine without Docker, and `record_macos.sh` records the macOS file. The first five need Linux with
+Docker, `detection_matrix.sh` also needs systemd and sudo, and `kubernetes_matrix.sh` needs `kubectl` and a
+cluster. `summarize_programs.py` made `programs.txt` from the files of the two limits.
 
-The x86-64 files come from containers rented at RunPod. The other Linux files come from a QEMU
-virtual machine with Debian 13 on an Apple M2. `environment.txt` lists
-the packages and a hash of the source that produced the container runs, which
-`benchmarks/source_hash.py` computes.
+The timings of whole programs come from two virtual machines rented at Vast.ai, and the other x86-64 files
+from containers rented at RunPod. The other Linux files come from a QEMU virtual machine with Debian 13 on
+an Apple M2. `environment.txt` lists the packages and a hash of the source that produced the container runs,
+which `benchmarks/source_hash.py` computes.
 
 The timed runs on the laptop are older than the rest. They were made on 2026-12-09, before several rounds
 of fixes, and have not been repeated. `abba-environment.txt` has their packages and source hash, and
