@@ -16,13 +16,13 @@ How much time that costs depends on the program. In a container limited to 2 CPU
 short PyTorch training run took 242 s, and 12 s under `rightthreads run`. A pandas and NumPy pipeline took
 134 s and 23 s. With a limit of 16 CPUs the training was 5.5 times as fast and the pipeline 1.9 times.
 
-rightthreads can also make a program slower. joblib divides the CPUs among its workers itself, so a
-scikit-learn grid search had nothing to gain, and under a plain `rightthreads run` with 16 CPUs it took over
-nine times as long. Such programs need `--workers`, as described under "Use". A program that stays within
-its limit anyway can lose by having fewer threads. A PyTorch convolution with pauses between the calls took
-16% longer. These are small programs on two kinds of machine, so time your own both ways.
+rightthreads can also make a program slower. One that stays within its limit anyway can lose by having
+fewer threads. A PyTorch convolution with pauses between the calls took 16% longer. A scikit-learn grid
+search has nothing to gain, because joblib divides the CPUs among its workers itself. Under version 0.1.0
+with 16 CPUs it took over nine times as long, because each worker got the full count. Since 0.1.1 each
+worker gets its share. These are small programs on two kinds of machine, so time your own both ways.
 
-This is version 0.1.0. It reads Linux cgroups, so it acts in Linux containers. On macOS it finds no limit
+This is version 0.1.1. It reads Linux cgroups, so it acts in Linux containers. On macOS it finds no limit
 and changes nothing, unless you give it a CPU count or `--workers`. Windows has not been run.
 [docs/details.md](https://github.com/prawalpokharel/rightthreads/blob/main/docs/details.md) has the full
 rules, the library measurements, the timed runs and what is verified. The recorded runs are in
@@ -43,7 +43,7 @@ report:
 <!-- recorded: benchmarks/results/report-python313.txt -->
 ```text
 $ docker run --rm --cpus=2 -v "$PWD:/src:ro" python:3.13-slim sh -c "pip install -q --disable-pip-version-check --root-user-action=ignore /src numpy threadpoolctl && rightthreads report"
-rightthreads 0.1.0
+rightthreads 0.1.1
 
 Detected
   machine             8 CPUs
@@ -66,6 +66,7 @@ Environment variables that `rightthreads run` would give the command
   ORT_INTRA_OP_NUM_THREADS  2  set
   ORT_INTER_OP_NUM_THREADS  2  set
   PYTHON_CPU_COUNT          2  set
+  PYTHONPATH                +  set: one folder added, so that joblib's workers share the CPUs
 
 Libraries found here, each started in a fresh process. A count is the library's own answer,
 or the threads it started for a small job where it has no way to ask.
@@ -169,11 +170,15 @@ In Kubernetes, rightthreads finds the container's CPU limit. A CPU request alone
 finds all CPUs of the node. `docs/details.md` shows how to hand the request over in `RIGHTTHREADS_CPUS`.
 
 Child processes inherit the variables, so a program that starts N worker processes runs N pools of full
-size. `--workers N`, or `apply(workers=N)`, gives each pool the CPUs divided by N. This matters most with
-joblib and `torchrun`. On their own both limit the threads of each process they start, but only through
-variables that are unset, and a plain `rightthreads run` sets `OMP_NUM_THREADS` to the full count.
-scikit-learn and joblib start one worker for each CPU with `n_jobs=-1`. The command for that is
-`rightthreads run --workers "$(rightthreads count)" -- COMMAND`.
+size. `--workers N`, or `apply(workers=N)`, gives each pool the CPUs divided by N. `torchrun` needs that. On
+its own it gives each process one thread, but only while `OMP_NUM_THREADS` is unset.
+
+joblib needs no `--workers`, and neither does scikit-learn, which starts its workers through joblib.
+rightthreads has joblib divide the counts among them. To reach joblib, `rightthreads run` puts a folder of
+its own in front of `PYTHONPATH`, and `apply()` also wraps a method of joblib in the running program.
+`--skip PYTHONPATH` turns this off. A Python started with `-I`, `-E` or `-S` does not use the folder, so
+there joblib does need `--workers`. Put a tool that starts Python programs, such as
+`opentelemetry-instrument`, in front of `rightthreads run`.
 
 To look without changing anything, `rightthreads report` prints what was detected, the variables it
 would set, and the threads each installed library starts now and would start (`--json` gives JSON).
@@ -203,8 +208,8 @@ the current shell.
 - numexpr prints an error and runs on one thread when it is given more threads than `NUMEXPR_MAX_THREADS`.
   rightthreads stays below that number if it is set first. A program that sets it later has to set
   `NUMEXPR_NUM_THREADS` too.
-- Besides the thread variables, child processes get `RIGHTTHREADS_MANAGED`. It records what rightthreads
-  set, so that a later call can tell its own values from yours.
+- Besides the thread variables, child processes get the folder on `PYTHONPATH` and `RIGHTTHREADS_MANAGED`.
+  The latter records what rightthreads set, so that a later call can tell its own values from yours.
 
 [docs/details.md](https://github.com/prawalpokharel/rightthreads/blob/main/docs/details.md) lists every
 variable and the remaining rules.
@@ -212,11 +217,12 @@ variable and the remaining rules.
 ## What is verified
 
 Detection has over 200 tests, most of them on fake cgroup trees, and was checked under real limits with
-cgroup v2 and v1, and in the pods of a small Kubernetes cluster. The test suite passes on Python 3.10 to
-3.15 in Linux containers, on arm64 and x86-64, and on macOS. Every output shown here was recorded by the
-scripts in `benchmarks/`. Windows is not verified. Besides the timed runs above there is an older set,
-made on a busy laptop with a limit of 2 CPUs. NumPy showed no clear difference there, and PyTorch was
-slower under rightthreads.
+cgroup v2 and v1, and in the pods of a small Kubernetes cluster. joblib's workers got their share with nine
+releases, from 0.14.1 to 1.6.0. The test suite passes on Python 3.10 to 3.15 in Linux containers and on
+macOS. Version 0.1.0 was tested on x86-64 too, and version 0.1.1 only on arm64. Every output shown here was
+recorded by the scripts in `benchmarks/`. Windows is not verified. The timed runs above were made with
+version 0.1.0. There is an older set, made on a busy laptop with a limit of 2 CPUs. NumPy showed no clear
+difference there, and PyTorch was slower under rightthreads.
 
 ## Development
 

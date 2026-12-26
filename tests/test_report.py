@@ -981,7 +981,10 @@ def test_report_does_not_change_the_environment(clean_env):
     result = rightthreads.report(cpus=2, libraries=False)
     assert dict(clean_env) == before
     assert result.libraries == ()
-    assert len(result.changes) == len(rightthreads.VARIABLES)
+    assert [change.name for change in result.changes] == [
+        *(variable.name for variable in rightthreads.VARIABLES),
+        "PYTHONPATH",
+    ]
 
 
 # Starts two threads, one of them with the name NVIDIA's driver gives its first one.

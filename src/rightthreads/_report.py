@@ -9,9 +9,11 @@ from typing import TYPE_CHECKING, Any
 from ._detect import Detection, detect, format_cpus
 from ._env import (
     CALLING_THREAD,
+    SEARCH_PATH,
     SIZED_BY_PROGRAM,
     Change,
     apply_plan,
+    cpus_to_divide,
     environment,
     plan_env,
     pool_size,
@@ -122,14 +124,15 @@ def _status(change: Change) -> str:
     return change.action if not change.detail else f"{change.action}: {change.detail}"
 
 
+def _value_cell(change: Change) -> str:
+    if change.name == SEARCH_PATH:  # A list of folders, which would widen the table.
+        return "+" if change.action in ("set", "same") else "-"
+    return shown(change.after) if change.after is not None else "-"
+
+
 def format_env(changes: Iterable[Change]) -> str:
     """One row per environment variable: name, value, what happened."""
-    rows = [
-        (c.name, shown(c.after) if c.after is not None else "-", _status(c))
-        for c in changes
-        if c.kind == "env"
-    ]
-    return _table(rows)
+    return _table([(c.name, _value_cell(c), _status(c)) for c in changes if c.kind == "env"])
 
 
 def format_pools(changes: Iterable[Change]) -> str:
@@ -184,7 +187,10 @@ def summary_line(
     workers: int = 1,
     earlier: int | None = None,
 ) -> str:
-    """One line for a log: the count, where it came from and what changed."""
+    """One line for a log: the count, where it came from and what changed.
+
+    PYTHONPATH holds no count, so only the tables show it.
+    """
     text = f"rightthreads: {detection.explain()}"
     if workers > 1:
         text += f", shared by {workers} workers"
@@ -196,7 +202,7 @@ def summary_line(
     if not changes:
         return text + " Nothing changed."
 
-    set_env = [c for c in changes if c.kind == "env" and c.action == "set"]
+    set_env = [c for c in changes if c.kind == "env" and c.action == "set" and c.name != SEARCH_PATH]
     same_env = [c for c in changes if c.kind == "env" and c.action == "same"]
     unset_env = [c for c in changes if c.kind == "env" and c.action == "unset"]
     set_pools = [c for c in changes if c.kind == "runtime" and c.action == "set"]
@@ -436,7 +442,7 @@ def report(
             skip=skipped,
             limited=detection.limited,
         )
-        apply_plan(changes, planned_env)
+        apply_plan(changes, planned_env, cpus_to_divide(count, environ, force))
 
     rows: list[LibraryRow] = []
     if libraries:

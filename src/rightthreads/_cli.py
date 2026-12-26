@@ -15,7 +15,17 @@ import sys
 from collections.abc import Iterator, Sequence
 
 from ._detect import MAX_CPUS, ROUNDINGS, Detection, detect
-from ._env import MARKER, VARIABLES, Change, apply_plan, plan_env, pool_size, shown
+from ._env import (
+    MARKER,
+    SEARCH_PATH,
+    VARIABLES,
+    Change,
+    apply_plan,
+    cpus_to_divide,
+    plan_env,
+    pool_size,
+    shown,
+)
 from ._report import format_changes, format_detection, report, summary_line, why_nothing_changes
 from ._stderr import say
 from ._version import __version__
@@ -53,7 +63,7 @@ def _whole(text: str) -> int:
 
 
 def _variable(text: str) -> str:
-    names = [var.name for var in VARIABLES]
+    names = [*(var.name for var in VARIABLES), SEARCH_PATH]
     if text not in names:
         raise argparse.ArgumentTypeError(f"unknown variable {text!r}. Known: {', '.join(names)}")
     return text
@@ -118,7 +128,8 @@ def build_parser() -> argparse.ArgumentParser:
         ),
         description=(
             "Detect the CPU limit, set the thread-count variables that you have not "
-            "set yourself, and replace this process with the command."
+            "set yourself, and replace this process with the command. A folder added to "
+            "PYTHONPATH has joblib give each of its workers a share of the CPUs."
         ),
     )
     _add_plan_options(run)
@@ -180,7 +191,7 @@ def _plan(args: argparse.Namespace, env: dict[str, str]) -> tuple[Detection, lis
             skip=args.skip,
             limited=detection.limited,
         )
-        apply_plan(changes, env)
+        apply_plan(changes, env, cpus_to_divide(detection.effective, env, args.force))
     return detection, changes, earlier
 
 

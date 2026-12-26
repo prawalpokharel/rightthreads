@@ -18,6 +18,7 @@ from ._detect import Detection, detect
 from ._env import (
     CALLING_THREAD,
     MARKER,
+    SEARCH_PATH,
     SIZED_BY_PROGRAM,
     UNLISTED,
     VARIABLES,
@@ -25,6 +26,7 @@ from ._env import (
     _number,
     _value,
     apply_plan,
+    cpus_to_divide,
     environment,
     holds_count,
     parse_marker,
@@ -35,6 +37,7 @@ from ._env import (
     threads_per_worker,
     whole_number,
 )
+from ._joblib_hook.sitecustomize import install
 
 __all__ = ["Result", "apply", "ort_session_options"]
 
@@ -189,6 +192,13 @@ def apply(
       libraries loaded later without a place in ``os.environ``. A child
       that is started with a copy of ``os.environ`` does not get it.
 
+    joblib hands a variable that is set on to each of its worker processes as
+    it is. So that they do not all get the full count, one method of joblib
+    is wrapped, now or when the program imports it, and gives each worker its
+    share of the CPUs. A folder that is added to PYTHONPATH does the same in
+    child processes. With ``skip="PYTHONPATH"`` the call does neither, nor
+    with ``workers`` above 1, because the CPUs are then divided already.
+
     The setters known are those of PyTorch, numexpr, Numba, PyArrow and
     TensorFlow, and threadpoolctl covers BLAS and OpenMP pools when it is
     installed. A pool of any other library keeps its size. Polars has no
@@ -212,8 +222,8 @@ def apply(
     below it but not above. ``workers`` always divides the CPUs that were
     found, so calling ``apply`` again with the same arguments changes
     nothing. ``skip`` names variables to leave alone, together with the
-    pools they control, also when ``force`` is true. ``runtime=False`` sets
-    the environment only.
+    pools they control, also when ``force`` is true. ``runtime=False``
+    leaves every loaded pool at its size.
     """
     skipped = skip_names(skip)
     workers = whole_number(workers, "workers")
@@ -239,13 +249,17 @@ def apply(
     _note_own_sizes(pools, detection)
     planned = {change.name: change for change in changes}
     resized = [_resize(pool, threads, planned, force) for pool in pools]
-    changes = _set_variables([_spare_numba(change) for change in changes])
+    to_divide = cpus_to_divide(detection.effective, environ, force)
+    changes = _set_variables([_spare_numba(change) for change in changes], to_divide)
+    if any(change.name == SEARCH_PATH and change.action in ("set", "same") for change in changes):
+        with contextlib.suppress(Exception):  # A broken library must not break the caller.
+            install()
     _asked_for.add(threads)
     return Result(detection, (*changes, *resized, *notes), workers=workers, earlier=earlier)
 
 
-def _set_variables(changes: list[Change]) -> list[Change]:
-    """Write the plan into the environment.
+def _set_variables(changes: list[Change], cpus: int) -> list[Change]:
+    """Write the plan into the environment, and the CPUs there are to divide.
 
     Where OMP_NUM_THREADS in os.environ would harm scikit-learn, only the
     process's C environment gets it. Child processes and libraries loaded
@@ -253,13 +267,13 @@ def _set_variables(changes: list[Change]) -> list[Change]:
     variable then. The changes are returned with a remark on that.
     """
     environ = environment()
-    apply_plan(changes, environ)
+    apply_plan(changes, environ, cpus)
     omp = "OMP_NUM_THREADS"
     past = omp in environ and _value(os.environ, omp) is None and _sklearn_would_pass_the_quota()
     if past:
         changes = [_give_numexpr(change, environ[omp]) for change in changes]
-        apply_plan(changes, environ)
-    for name in (*(var.name for var in VARIABLES), MARKER):
+        apply_plan(changes, environ, cpus)
+    for name in (*(var.name for var in VARIABLES), SEARCH_PATH, MARKER):
         value = environ.get(name)
         if value is None:
             os.environ.pop(name, None)

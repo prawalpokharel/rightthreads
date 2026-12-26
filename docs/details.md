@@ -86,16 +86,17 @@ rightthreads has three variables of its own:
 - `RIGHTTHREADS_CPUS` gives the count, as in step 2 above.
 - `RIGHTTHREADS_MANAGED` is set next to the thread variables, and the command and its children inherit
   it. It records which variables rightthreads set and to what count, for example
-  `2:OMP_NUM_THREADS,...;4:PYTHON_CPU_COUNT` after `--cpus 4 --workers 2`. A later call reads it to tell
+  `2:OMP_NUM_THREADS,...;4:PYTHON_CPU_COUNT,cpus` after `--cpus 4 --workers 2`. The entry `cpus` is the
+  number of CPUs that joblib divides (see "joblib" below). A later call reads `RIGHTTHREADS_MANAGED` to tell
   its own values from yours. Do not set it yourself.
 - `RIGHTTHREADS_VERBOSE=1` makes `import rightthreads.auto` print the one-line summary to standard
   error.
 
-The command that `rightthreads run` starts gets your environment, the thread variables and
-`RIGHTTHREADS_MANAGED`. rightthreads is a Python program, and two more things come from Python. When no
-locale is set, Python adds `LC_CTYPE`. And the command starts with the default handling of the signals
-SIGPIPE, SIGXFZ and SIGXFSZ, also when your shell ignores them, as commands started by Python's
-`subprocess` do.
+The command that `rightthreads run` starts gets your environment, the thread variables,
+`RIGHTTHREADS_MANAGED`, and one more folder in front of `PYTHONPATH`, which is there for joblib (see
+"joblib" below). rightthreads is a Python program, and two more things come from Python. When no locale is
+set, Python adds `LC_CTYPE`. And the command starts with the default handling of the signals SIGPIPE, SIGXFZ
+and SIGXFSZ, also when your shell ignores them, as commands started by Python's `subprocess` do.
 
 ## Rules
 
@@ -288,12 +289,9 @@ numba                                  8            2             8
   installed beside an OpenMP runtime that is loaded, `apply()` does not put `OMP_NUM_THREADS` into
   `os.environ`. Child processes and libraries that are loaded later still get it, through `os.putenv`. A
   child process that is started with a copy of `os.environ` does not, so NumPy and PyTorch start there
-  with their own default, as they would without rightthreads. The variables of OpenBLAS and MKL would
-  limit that child. They are left out all the same, because joblib would then pass the full count to each
-  of its workers in place of a share. Call `apply()` before the imports to limit such a child too. numexpr
-  looks for the variable in `os.environ`, so `apply()` sets `NUMEXPR_NUM_THREADS` for it. joblib hands
-  that count, and Numba's, to each of its workers in full, unless you call `apply(workers=N)`. OpenMP gets
-  joblib's own share in those workers either way, and joblib does not know a count you gave with `cpus=`.
+  with their own default, as they would without rightthreads. Call `apply()` before the imports to limit
+  such a child too. numexpr looks for the variable in `os.environ`, so `apply()` sets `NUMEXPR_NUM_THREADS`
+  for it. joblib's workers get their share in any case.
 
 ## Python's own count
 
@@ -309,14 +307,14 @@ Child processes inherit the variables. A program that starts N worker processes 
 full size. `--workers N`, or `apply(workers=N)`, gives each pool the CPUs divided by N, with at least
 one thread, and leaves `PYTHON_CPU_COUNT` at the CPU count.
 
-This matters most with joblib. It already divides the CPUs among its workers, but only through
-variables that are unset. A plain `rightthreads run` sets `OMP_NUM_THREADS` and `NUMBA_NUM_THREADS`, so
-OpenMP and Numba get the full count in each worker, which is worse than not using rightthreads at all. A
-grid search with 16 workers took over nine times as long that way (see "Whole programs" below).
-OpenBLAS, MKL, BLIS and numexpr still get joblib's share. joblib works that out from the CPUs it sees
-itself. It takes a quota into account, but it sees a count that you gave with `--cpus` only on Python 3.13
-and newer, through `PYTHON_CPU_COUNT`. With `--workers` every variable is set, unless you set
-`OMP_NUM_THREADS` yourself, and each worker gets the size you asked for:
+`torchrun` needs it. On its own it gives each process `OMP_NUM_THREADS=1`, but only when that is unset. With
+2 processes under `--cpus=2` each had 1 thread without rightthreads, 2 under a plain `rightthreads run` and
+1 with `--workers 2` (`torchrun-plain.txt`, `torchrun-rightthreads.txt` and `torchrun-workers.txt`).
+
+### joblib
+
+joblib needs no `--workers`, and neither does scikit-learn, which uses joblib for `n_jobs`. joblib divides
+the CPUs among its worker processes itself:
 
 <!-- recorded: benchmarks/results/joblib-plain.txt -->
 ```text
@@ -325,13 +323,86 @@ worker 1: OMP_NUM_THREADS=1, BLAS threads 1
 worker 2: OMP_NUM_THREADS=1, BLAS threads 1
 ```
 
+It does so only through variables that are unset. One that is set goes to every worker as it is. In version
+0.1.0 each worker therefore got the full count of rightthreads. Since 0.1.1 rightthreads has joblib divide
+its counts too:
+
 <!-- recorded: benchmarks/results/joblib-rightthreads.txt -->
 ```text
 $ docker run --rm --cpus=2 rightthreads-bench rightthreads run -- python joblib_workers.py
 rightthreads: 2 CPUs (cgroup v2 quota of 2 CPUs on a machine with 8). Set 8 variables to 2.
-worker 1: OMP_NUM_THREADS=2, BLAS threads 1
-worker 2: OMP_NUM_THREADS=2, BLAS threads 1
+worker 1: OMP_NUM_THREADS=1, BLAS threads 1
+worker 2: OMP_NUM_THREADS=1, BLAS threads 1
 ```
+
+Each worker gets the CPUs divided by the number of workers, and at least one thread. That goes for every
+variable that holds a count of rightthreads, also for those joblib does not know, such as
+`POLARS_MAX_THREADS`. joblib counts the CPUs itself, and a count you gave with `--cpus` is used when it is
+the smaller one. The program's own process keeps the full count. A variable you set yourself still goes to
+every worker as it is, and a number you give joblib as `inner_max_num_threads` is used.
+
+For this, rightthreads wraps the method in which joblib prepares the variables of its workers,
+`_prepare_worker_env`. The method is not public, but nine releases from 0.14.1 to 1.6.0 all have it:
+
+<!-- recorded: benchmarks/results/joblib-releases.txt -->
+```text
+$ benchmarks/joblib_releases.sh
+OMP_NUM_THREADS, MKL_NUM_THREADS and POLARS_MAX_THREADS in each of 2 workers
+joblib   Python    without rightthreads   with it
+0.14.1   3.6.15    4 4 -                  1 1 1
+0.17.0   3.8.20    4 4 -                  1 1 1
+1.0.1    3.8.20    4 4 -                  1 1 1
+1.1.1    3.9.25    4 4 -                  1 1 1
+1.2.0    3.10.22   1 1 -                  1 1 1
+1.3.2    3.10.22   1 1 -                  1 1 1
+1.4.2    3.11.18   1 1 -                  1 1 1
+1.5.3    3.13.18   1 1 -                  1 1 1
+1.6.0    3.15.3    1 1 -                  1 1 1
+```
+
+A "-" is a variable that is not set. The releases before 1.2.0 do not see the quota, so on their own they
+divide the 8 CPUs of the machine.
+
+- `rightthreads run` and `rightthreads env` put a folder of the installed package in front of `PYTHONPATH`.
+  Python runs the file `sitecustomize.py` in it at its start, in the command and in every Python program
+  below it, also one with another version of Python or another environment. The file waits until the program
+  imports joblib and then wraps the method. It also takes its folder off `sys.path` again, and runs the
+  `sitecustomize.py` that Python would have found without it.
+- `apply()` wraps the method in the running program, at once or when joblib is imported. It sets
+  `PYTHONPATH` for child processes.
+
+The folder does not reach a Python that is started with `-I`, `-E` or `-S`, nor a program that is given
+another `PYTHONPATH`. There each worker gets the full count in the variables that rightthreads set, so use
+`--workers`. With `n_jobs=-1` joblib starts one worker for each CPU, and the command for that is
+`rightthreads run --workers "$(rightthreads count)" -- COMMAND`. `rightthreads report` starts two workers and
+shows what they get. It marks a count "above joblib's own share".
+
+Some tools start a program through a `sitecustomize.py` of their own. Put such a tool in front of
+`rightthreads run`, for example `opentelemetry-instrument rightthreads run -- COMMAND`. In the other order
+the tool's file comes first and has to run the one of rightthreads. OpenTelemetry's does not do that. New
+Relic's does, but on Python 3.15 it stops there with an error, and New Relic does not start:
+
+<!-- recorded: benchmarks/results/joblib-beside-tools.txt -->
+```text
+$ benchmarks/joblib_beside_tools.sh
+OMP_NUM_THREADS, MKL_NUM_THREADS and POLARS_MAX_THREADS in each of 2 workers
+Python 3.13.18                       alone   below rightthreads run  around rightthreads run
+no other tool                        1 1 -   1 1 1
+ddtrace-run 4.18.0                   1 1 -   1 1 1                   1 1 1
+newrelic-admin run-program 14.5.0    1 1 -   1 1 1                   1 1 1
+opentelemetry-instrument 0.67b2      1 1 -   2 1 2                   1 1 1
+Python 3.15.3                        alone   below rightthreads run  around rightthreads run
+no other tool                        1 1 -   1 1 1
+ddtrace-run 4.18.0                   1 1 -   1 1 1                   1 1 1
+newrelic-admin run-program 14.5.0    1 1 -   2 1 2 error             1 1 1
+opentelemetry-instrument 0.67b2      1 1 -   2 1 2                   1 1 1
+```
+
+`--skip PYTHONPATH`, or `apply(skip="PYTHONPATH")`, leaves `PYTHONPATH` and joblib as they are. A program
+needs that when it imports a `sitecustomize.py` of its own by that name, from a folder that Python does not
+search at its start. Otherwise it gets the file of rightthreads. `--workers` leaves `PYTHONPATH` and joblib
+as they are too, because every count is then for one worker already. It gives the program's own process the
+lower count as well:
 
 <!-- recorded: benchmarks/results/joblib-workers.txt -->
 ```text
@@ -340,12 +411,6 @@ rightthreads: 2 CPUs (cgroup v2 quota of 2 CPUs on a machine with 8), shared by 
 worker 1: OMP_NUM_THREADS=1, BLAS threads 1
 worker 2: OMP_NUM_THREADS=1, BLAS threads 1
 ```
-
-`rightthreads report` shows this as a joblib row marked "above joblib's own share".
-
-The same goes for `torchrun`. It gives each process `OMP_NUM_THREADS=1`, but only when that is unset. With
-2 processes under `--cpus=2` each had 1 thread without rightthreads, 2 under a plain `rightthreads run` and
-1 with `--workers 2` (`torchrun-plain.txt`, `torchrun-rightthreads.txt` and `torchrun-workers.txt`).
 
 ## Kubernetes
 
@@ -416,11 +481,10 @@ current folder if they are there.
 | XGBoost 3.4.1 | training threads | 2 | 2 |
 
 Polars, joblib, scikit-learn and XGBoost follow the quota on their own, and rightthreads gives them the
-same count, apart from the joblib workers described above. The other libraries start one thread for
-each CPU of the host, and CPython reports all of them. ONNX Runtime reads its two variables from
-version 1.29 on, though its threading documentation does not name them. `ort_session_options()` does not
-depend on them. On the first machine below, version 1.28.0 started 48 threads under `rightthreads run`,
-and 17 with those options.
+same count. The other libraries start one thread for each CPU of the host, and CPython reports all of them.
+ONNX Runtime reads its two variables from version 1.29 on, though its threading documentation does not name
+them. `ort_session_options()` does not depend on them. On the first machine below, version 1.28.0 started 48
+threads under `rightthreads run`, and 17 with those options.
 
 Two rented x86-64 containers had limits of other kinds:
 
@@ -464,18 +528,22 @@ Mean seconds for the whole program, and in brackets plain / this:
   16 CPUs  train_cnn.py --images 5120             8             104.7  19.0 (5.52)
 ```
 
-The work differs between the two limits, so compare times only within a line.
+The work differs between the two limits, so compare times only within a line. The runs were made with
+version 0.1.0.
 
 The training and the pipeline gained, most under the small limit. On such a machine PyTorch and NumPy start
 64 threads each, which use up a small quota early in each period. With 2 CPUs the kernel paused the plain
 training in 98% of the periods, and the plain pipeline in 93%.
 
-The grid search gained nothing. joblib takes the quota into account itself and gives each worker its share
-of the CPUs, here one thread. It does so only while `OMP_NUM_THREADS` is unset, and a plain
-`rightthreads run` sets it to the full count. With 2 CPUs the search then took 34% longer. With 16 CPUs there
-were 16 workers with 16 threads each, and no run had ended after 300 s, when it was stopped. The table can
-only say "over" and "under" for these. With `--workers` the search took as long as without rightthreads under
-2 CPUs, and 11% longer under 16. The main process then has one thread too, and it does the last fit alone.
+The grid search had nothing to gain. joblib takes the quota into account itself and gives each worker its
+share of the CPUs, here one thread. Version 0.1.0 gave each worker the full count under a plain
+`rightthreads run`. With 2 CPUs the search then took 34% longer. With 16 CPUs there were 16 workers with 16
+threads each, and no run had ended after 300 s, when it was stopped. The table can only say "over" and
+"under" for these. With `--workers` the search took as long as without rightthreads under 2 CPUs, and 11%
+longer under 16. The main process then has one thread too, and it does the last fit alone.
+
+Since version 0.1.1 each worker gets one thread there under a plain `rightthreads run` too, and the main
+process keeps the full count (see "joblib" above). The search has not been timed again on these machines.
 
 `programs-2-cpus.txt` and `programs-16-cpus.txt` have the fastest and the slowest run, the ratio in each
 block, the pauses, and what the programs printed, which was the same in every run that ended.
@@ -559,17 +627,24 @@ Verified:
   `detection-kubernetes-1.35.txt` and `detection-kubernetes-1.32.txt`).
 - Detection in two rented x86-64 containers, one limited by a quota on cgroup v2 and one by a cpuset on
   cgroup v1 (`x86-64-quota.txt` and `x86-64-cpuset.txt`).
-- The test suite passes in Linux containers on Python 3.10 to 3.15, both on arm64 (`linux-tests.txt`) and
-  on x86-64 (`x86-64-quota.txt`). The tests that start real libraries ran on both too. On x86-64 they also
-  ran with older releases, such as NumPy 1.26.4, PyTorch 2.1.2 and ONNX Runtime 1.28.0
-  (`benchmarks/requirements-older.txt`), and with the CUDA builds of PyTorch, ONNX Runtime and XGBoost, on
-  a machine with two GPUs. The suite also passes on macOS with Python 3.12.
+- The share of joblib's workers, with nine joblib releases on Python 3.6 to 3.15 (`joblib-releases.txt`),
+  and with three tools that start the program through a `sitecustomize.py`, which were told to send nothing
+  (`joblib-beside-tools.txt`). The tests check it with joblib 1.6.0. With a stand-in for joblib they check
+  the details: variables you set, a number given to joblib, workers inside workers, the `sitecustomize.py`
+  files and import hooks of other tools, and a joblib that works in another way.
+- The test suite passes in Linux containers on Python 3.10 to 3.15 on arm64, and there also in two images
+  with the real libraries (`linux-tests.txt`). It passes on macOS with Python 3.12.
+- The suite of version 0.1.0 passes on x86-64 with the same Python versions (`x86-64-quota.txt`), also with
+  older libraries, such as NumPy 1.26.4, PyTorch 2.1.2 and ONNX Runtime 1.28.0
+  (`benchmarks/requirements-older.txt`), and with the CUDA builds of PyTorch, ONNX Runtime and XGBoost, on a
+  machine with two GPUs.
 - `apply()` on NumPy with a BLAS from Fedora, Debian and conda-forge (`numpy-blas.txt`), and with Intel MKL
   (`x86-64-quota.txt`). In each run the threads at work afterwards were as many as its rows say.
 - On macOS it finds no limit and changes nothing unless asked (`macos.txt`).
 
 Not verified:
 
+- Version 0.1.1 on x86-64, and the time that joblib programs take with it.
 - Kubernetes as a cloud provider runs it, on cgroup v1, or with another container runtime than containerd.
 - Podman, gVisor, LXD with lxcfs, and Windows.
 - TensorFlow with its CUDA libraries, and AMD GPUs. `report` does not hide those.
@@ -588,6 +663,10 @@ in containers, `kubernetes_matrix.sh` checks detection in the pods of a cluster,
 Linux machine without Docker, and `record_macos.sh` records the macOS file. The first five need Linux with
 Docker, `detection_matrix.sh` also needs systemd and sudo, and `kubernetes_matrix.sh` needs `kubectl` and a
 cluster. `summarize_programs.py` made `programs.txt` from the files of the two limits.
+
+The files of `record.sh`, `test_images.sh` and `record_macos.sh` are from version 0.1.1. The files on
+detection and Kubernetes and those from rented machines were recorded with version 0.1.0. Since then only
+the handling of joblib has changed. The module that finds the CPU count is the same.
 
 The timings of whole programs come from two virtual machines rented at Vast.ai, and the other x86-64 files
 from containers rented at RunPod. The other Linux files come from a QEMU virtual machine with Debian 13 on

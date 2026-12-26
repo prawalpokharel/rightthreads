@@ -164,8 +164,9 @@ _emit(pyarrow.__version__, [["CPU pool", pyarrow.cpu_count()]])
 """
 
 # joblib hands each worker process its share of the CPUs through variables
-# such as OMP_NUM_THREADS, but passes on a variable that is already set. Two
-# workers are started and asked what they were given.
+# such as OMP_NUM_THREADS, but passes on a variable that is already set, unless
+# the folder on PYTHONPATH has it divide the count. Two workers are started and
+# asked what they were given.
 _JOBLIB = r"""
 import joblib
 

@@ -17,7 +17,7 @@ import pytest
 import rightthreads
 from rightthreads import _apply
 from rightthreads._detect import Detection
-from rightthreads._env import CALLING_THREAD, MARKER, SIZED_BY_PROGRAM
+from rightthreads._env import CALLING_THREAD, JOBLIB_HOOK, MARKER, SEARCH_PATH, SIZED_BY_PROGRAM
 
 NAMES = [var.name for var in rightthreads.VARIABLES]
 # Their libraries read OMP_NUM_THREADS while these are unset, so they are left that way.
@@ -169,7 +169,8 @@ def test_a_limit_sets_the_environment(clean_env, limited, no_libraries):
     assert {name: os.environ[name] for name in SET} == dict.fromkeys(SET, "2")
     assert not any(name in os.environ for name in FOLLOWERS)
     assert os.environ[MARKER].startswith("2:")
-    assert [change.name for change in result.changed] == SET
+    assert os.environ[SEARCH_PATH].split(os.pathsep)[0] == JOBLIB_HOOK
+    assert [change.name for change in result.changed] == [*SET, SEARCH_PATH]
     assert result.summary().endswith("Set 8 variables to 2.")
 
 
@@ -300,7 +301,7 @@ def test_workers_divide_the_cpus(clean_env, unlimited, no_libraries):
     for name in NAMES[:-1]:
         assert os.environ[name] == "3", name
     assert os.environ["PYTHON_CPU_COUNT"] == "6"
-    assert os.environ[MARKER].endswith(";6:PYTHON_CPU_COUNT")
+    assert os.environ[MARKER].endswith(";6:PYTHON_CPU_COUNT,cpus")
     assert result.summary() == (
         "rightthreads: 6 CPUs (the count you gave), shared by 2 workers. "
         "Set 11 variables to 3 and PYTHON_CPU_COUNT to 6."
@@ -366,7 +367,8 @@ def test_apply_inside_a_worker_keeps_the_share_the_wrapper_gave(
     assert os.environ["OMP_NUM_THREADS"] == "1"
     assert os.environ["PYTHON_CPU_COUNT"] == "2"
     assert (torch.intra, torch.inter) == (1, 1)
-    assert result.changed == ()
+    # This call has not been told of the workers. joblib gives none of its own more than the share.
+    assert [change.name for change in result.changed] == [SEARCH_PATH]
 
 
 def test_a_pool_without_a_variable_keeps_within_the_outer_share(
@@ -434,7 +436,7 @@ def test_an_outer_share_is_used_when_no_limit_is_found(clean_env, unlimited, no_
 
 def test_children_inherit_the_variables(clean_env, limited, no_libraries, monkeypatch):
     monkeypatch.setattr(_apply, "_sklearn_would_pass_the_quota", lambda: False)
-    result = rightthreads.apply()
+    result = rightthreads.apply(skip=SEARCH_PATH)
     assert {(change.action, change.detail) for change in result.changed} == {("set", "")}
     code = "import os; print(os.environ['OMP_NUM_THREADS'], os.environ['ORT_INTRA_OP_NUM_THREADS'])"
     out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True)

@@ -4,13 +4,17 @@ from __future__ import annotations
 
 import dataclasses
 import fractions
+import os
 
 import pytest
 
 from rightthreads import VARIABLES, Change, Detection, Report, Result, plan_env
 from rightthreads._env import (
+    JOBLIB_HOOK,
     MARKER,
+    SEARCH_PATH,
     apply_plan,
+    cpus_to_divide,
     earlier_share,
     holds_count,
     parse_marker,
@@ -43,7 +47,8 @@ def with_followers_set(count):
 
 
 def test_an_empty_environment_gets_one_variable_for_each_library():
-    changes = plan_env(2, {})
+    *changes, last = plan_env(2, {})
+    assert (last.name, last.action, last.before, last.after) == (SEARCH_PATH, "set", None, JOBLIB_HOOK)
     assert [c.name for c in changes] == NAMES
     assert all(c.kind == "env" and c.before is None for c in changes)
     assert [(c.name, c.after) for c in changes if c.changed] == [(name, "2") for name in SET]
@@ -320,8 +325,8 @@ def test_a_second_plan_sees_its_own_values_as_its_own():
     environ: dict[str, str] = {}
     apply_plan(plan_env(2, environ), environ)
     again = plan_env(2, environ)
-    assert [c.name for c in again if c.action == "same"] == SET
-    assert all(c.detail == "already set by rightthreads" for c in again if c.action == "same")
+    assert [c.name for c in again if c.action == "same"] == [*SET, SEARCH_PATH]
+    assert {c.detail for c in again if c.name in SET} == {"already set by rightthreads"}
     assert [c.name for c in again if c.action == "left"] == FOLLOWERS
     before = dict(environ)
     apply_plan(again, environ)
@@ -427,7 +432,7 @@ def test_marker_keeps_a_skipped_variable_with_its_older_value():
     assert managed["OMP_NUM_THREADS"] == "1"
     assert managed["PYTHON_CPU_COUNT"] == "2"
     assert environ["PYTHON_CPU_COUNT"] == "2"
-    assert environ[MARKER].endswith(";2:PYTHON_CPU_COUNT")
+    assert environ[MARKER].endswith(";2:PYTHON_CPU_COUNT,cpus")
     # It is still rightthreads' own value, so a later call may lower it.
     assert by_name(plan_env(1, environ))["PYTHON_CPU_COUNT"].action == "set"
 
@@ -444,7 +449,7 @@ def test_threads_and_cpus_can_differ():
     apply_plan(list(changes.values()), environ)
     assert environ["OMP_NUM_THREADS"] == "2"
     assert environ["PYTHON_CPU_COUNT"] == "8"
-    assert environ[MARKER] == "2:" + ",".join(SET[:-1]) + ";8:PYTHON_CPU_COUNT"
+    assert environ[MARKER] == "2:" + ",".join(SET[:-1]) + ";8:PYTHON_CPU_COUNT,cpus"
     assert parse_marker(environ[MARKER]) == {**dict.fromkeys(SET[:-1], "2"), "PYTHON_CPU_COUNT": "8"}
     assert not any(c.changed for c in plan_env(8, environ, threads=2))
 
@@ -460,7 +465,8 @@ def test_with_several_workers_every_variable_is_set():
     assert parse_marker(environ[MARKER]) == {**dict.fromkeys(NAMES[:-1], "2"), "PYTHON_CPU_COUNT": "8"}
     # A later call finds them set, and does not take them away.
     for shared in (True, False):
-        assert {c.action for c in plan_env(8, environ, threads=2, shared=shared)} == {"same"}
+        later = plan_env(8, environ, threads=2, shared=shared)
+        assert {c.action for c in later if c.name != SEARCH_PATH} == {"same"}
     # One thread each is a share too.
     one = by_name(plan_env(1, {}, threads=1, shared=True))
     assert {one[name].after for name in FOLLOWERS} == {"1"}
@@ -495,6 +501,59 @@ def test_without_a_limit_the_cpu_count_variable_is_left_alone():
     apply_plan(list(changes.values()), environ)
     assert "PYTHON_CPU_COUNT" not in environ
     assert "PYTHON_CPU_COUNT" not in environ[MARKER]
+
+
+# --- the folder on PYTHONPATH, through which joblib divides the counts --------
+
+
+@pytest.mark.parametrize("before", ["/a", "/a::/b", os.pathsep, "."])
+def test_the_folder_goes_in_front_of_your_own_search_path(before):
+    environ = {SEARCH_PATH: before}
+    change = by_name(plan_env(2, environ))[SEARCH_PATH]
+    assert (change.kind, change.action, change.before) == ("env", "set", before)
+    # An empty entry stands for the current folder, so the rest stays as it was.
+    assert change.after == JOBLIB_HOOK + os.pathsep + before
+    apply_plan([change], environ)
+    assert environ == {SEARCH_PATH: change.after}
+
+
+def test_an_empty_search_path_is_unset_to_python():
+    # "folder:" would add the current folder, which an empty PYTHONPATH does not.
+    change = by_name(plan_env(2, {SEARCH_PATH: ""}))[SEARCH_PATH]
+    assert (change.before, change.after) == (None, JOBLIB_HOOK)
+
+
+def test_the_folder_is_added_once():
+    environ = {SEARCH_PATH: os.pathsep.join(["/a", JOBLIB_HOOK, "/b"])}
+    before = dict(environ)
+    change = by_name(plan_env(2, environ))[SEARCH_PATH]
+    assert (change.action, change.changed) == ("same", False)
+    apply_plan([change], environ)
+    assert environ == before
+
+
+def test_the_search_path_is_left_alone_when_there_is_nothing_to_divide():
+    # Each count is one worker's share already.
+    assert SEARCH_PATH not in by_name(plan_env(8, {}, threads=2, shared=True))
+    # Every thread count is yours, and joblib hands those on.
+    assert SEARCH_PATH not in by_name(plan_env(2, dict.fromkeys(NAMES[:-1], "3")))
+    assert SEARCH_PATH not in by_name(plan_env(2, {}, skip=NAMES[:-1]))
+    # An earlier call set a count, and this one leaves it.
+    lower = {"NUMBA_NUM_THREADS": "1", MARKER: "1:NUMBA_NUM_THREADS"}
+    assert SEARCH_PATH in by_name(plan_env(2, lower, skip=[n for n in NAMES if n != "NUMBA_NUM_THREADS"]))
+
+
+@pytest.mark.parametrize("environ", [{}, {SEARCH_PATH: "/a"}])
+def test_the_search_path_can_be_skipped(environ):
+    before = dict(environ)
+    change = by_name(plan_env(2, environ, skip=[SEARCH_PATH], force=True))[SEARCH_PATH]
+    assert (change.action, change.before, change.after) == (
+        "skipped",
+        environ.get(SEARCH_PATH),
+        environ.get(SEARCH_PATH),
+    )
+    apply_plan([change], environ)
+    assert environ == before
 
 
 # --- a later call only lowers what an earlier call set -----------------------
@@ -603,6 +662,67 @@ def test_a_partly_broken_marker_keeps_the_readable_part():
         "OMP_NUM_THREADS": "2",
         "PYTHON_CPU_COUNT": "8",
     }
+
+
+# --- the CPUs that joblib divides, which the marker names --------------------
+
+
+def test_the_marker_names_the_cpus_beside_a_share_of_them():
+    environ: dict[str, str] = {}
+    apply_plan(plan_env(8, environ, threads=2, limited=False), environ, 8)
+    assert environ[MARKER] == "2:" + ",".join(SET[:-1]) + ";8:cpus"
+    # It is no variable, and a version that does not know it passes it over.
+    assert parse_marker(environ[MARKER]) == dict.fromkeys(SET[:-1], "2")
+    assert "cpus" not in environ
+    # Without a new number the marker keeps the one it has.
+    apply_plan(plan_env(8, environ, threads=2, limited=False), environ)
+    assert environ[MARKER].endswith(";8:cpus")
+    # There is nothing to divide where rightthreads set nothing.
+    nothing: dict[str, str] = {}
+    apply_plan([], nothing, 8)
+    assert nothing == {}
+
+
+def test_a_later_call_lowers_the_cpus_to_divide_and_does_not_raise_them():
+    environ = {"OMP_NUM_THREADS": "2", MARKER: "2:OMP_NUM_THREADS;4:cpus"}
+    assert [cpus_to_divide(cpus, environ) for cpus in (2, 4, 8)] == [2, 4, 4]
+    assert cpus_to_divide(8, environ, force=True) == 8
+    assert cpus_to_divide(8, {}) == 8
+    # The entry is void once nothing that rightthreads set is in force.
+    for count in ({}, {"OMP_NUM_THREADS": "3"}):
+        assert cpus_to_divide(8, {MARKER: environ[MARKER], **count}) == 8
+
+
+def test_python_cpu_count_says_how_many_cpus_there_are_to_divide():
+    environ: dict[str, str] = {}
+    for count in (4, 2):
+        apply_plan(plan_env(count, environ), environ)
+        assert environ[MARKER] == f"{count}:{','.join(SET)},cpus"
+    # Version 0.1.0 left no other word of it, and a call inside may find more CPUs.
+    environ = {**dict.fromkeys(SET, "4"), MARKER: f"4:{','.join(SET)}"}
+    apply_plan(plan_env(8, environ, threads=4), environ, 8)
+    assert environ[MARKER] == f"4:{','.join(SET)},cpus"
+    # One that is yours, or skipped, is not about the counts of rightthreads.
+    environ = {"PYTHON_CPU_COUNT": "2"}
+    apply_plan(plan_env(4, environ), environ)
+    assert environ[MARKER] == f"4:{','.join(SET[:-1])}"
+    environ = {"PYTHON_CPU_COUNT": "2", MARKER: "2:PYTHON_CPU_COUNT"}
+    apply_plan(plan_env(4, environ, skip=["PYTHON_CPU_COUNT"], force=True), environ, 4)
+    assert environ[MARKER] == f"4:{','.join(SET[:-1])},cpus;2:PYTHON_CPU_COUNT"
+
+
+@pytest.mark.parametrize("entry", ["0:cpus", "-1:cpus", "x:cpus", ":cpus", "cpus", f"{'9' * 5000}:cpus"])
+def test_a_broken_number_of_cpus_is_passed_over(entry):
+    environ = {"OMP_NUM_THREADS": "2", MARKER: f"2:OMP_NUM_THREADS;{entry}"}
+    assert cpus_to_divide(8, environ) == 8
+    apply_plan([], environ)
+    assert environ[MARKER] == "2:OMP_NUM_THREADS"
+
+
+@pytest.mark.parametrize("cpus", [0, -1, 1.5, True])
+def test_apply_plan_refuses_a_number_of_cpus_that_is_no_whole_number(cpus):
+    with pytest.raises(ValueError, match="cpus must be a whole number, 1 or more"):
+        apply_plan([], {}, cpus)
 
 
 # --- a library that refuses large counts -------------------------------------

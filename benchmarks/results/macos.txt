@@ -19,7 +19,7 @@ rightthreads: 2 CPUs (the count you gave). Set 8 variables to 2. Could not resiz
 threadpoolctl 3.8.0 does not list NumPy's BLAS (accelerate), so it keeps its size
 
 $ rightthreads report --cpus 2
-rightthreads 0.1.0
+rightthreads 0.1.1
 
 Detected
   machine             8 CPUs
@@ -42,6 +42,7 @@ Environment variables that `rightthreads run` would give the command
   ORT_INTRA_OP_NUM_THREADS  2  set
   ORT_INTER_OP_NUM_THREADS  2  set
   PYTHON_CPU_COUNT          2  set
+  PYTHONPATH                +  set: one folder added, so that joblib's workers share the CPUs
 
 Libraries found here, each started in a fresh process. A count is the library's own answer,
 or the threads it started for a small job where it has no way to ask.
@@ -49,6 +50,6 @@ or the threads it started for a small job where it has no way to ask.
   python 3.12.11  os.cpu_count()                        8            8                  PYTHON_CPU_COUNT is read by Python 3.13 and newer
   numexpr 2.14.2  threads                               8            2
   joblib 1.6.0    workers for n_jobs=-1                 8            8                  joblib counts the CPUs itself. LOKY_MAX_CPU_COUNT limits it.
-                  OMP_NUM_THREADS in each of 2 workers  4            2
+                  OMP_NUM_THREADS in each of 2 workers  4            1
   numpy 2.5.5  threadpoolctl cannot read accelerate
 

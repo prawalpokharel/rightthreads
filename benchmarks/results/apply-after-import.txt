@@ -20,6 +20,7 @@ Environment variables
   ORT_INTRA_OP_NUM_THREADS  2  set
   ORT_INTER_OP_NUM_THREADS  2  set
   PYTHON_CPU_COUNT          2  set
+  PYTHONPATH                +  set: one folder added, so that joblib's workers share the CPUs
 
 Thread pools already loaded
   torch intra-op                                            8 -> 2  set

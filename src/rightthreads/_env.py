@@ -18,6 +18,16 @@ __all__ = ["VARIABLES", "Change", "EnvVar", "apply_plan", "plan_env"]
 # call can tell its own values from ones the user chose.
 MARKER = "RIGHTTHREADS_MANAGED"
 
+# An entry of the marker that is no variable: the CPUs that a process and its
+# workers have together. The counts can be smaller, as with ``--workers``.
+MARKED_CPUS = "cpus"
+
+# The one variable without a count that rightthreads changes. A Python program
+# finds the sitecustomize.py in the folder below through it, and runs that file
+# at its start. The file has joblib give each worker its share of the CPUs.
+SEARCH_PATH = "PYTHONPATH"
+JOBLIB_HOOK = os.path.join(os.path.dirname(os.path.abspath(__file__)), "_joblib_hook")
+
 # Said of a setter that changes the count for the thread it is called from.
 # Threads the program starts later, or already has, keep the size they had.
 CALLING_THREAD = "for the calling thread only"
@@ -147,6 +157,7 @@ VARIABLES: tuple[EnvVar, ...] = (
 _BY_NAME = {var.name: var for var in VARIABLES}
 # The first of the variables, which OpenBLAS, MKL, BLIS and numexpr follow.
 _OPENMP = VARIABLES[0].name
+_CPU_COUNT = VARIABLES[-1].name
 
 
 @dataclass(frozen=True)
@@ -187,7 +198,8 @@ def parse_marker(text: str | None) -> dict[str, str]:
     """Read the marker as name to value.
 
     The marker lists the names under each value, for example
-    ``"2:OMP_NUM_THREADS,MKL_NUM_THREADS;8:PYTHON_CPU_COUNT"``.
+    ``"2:OMP_NUM_THREADS,MKL_NUM_THREADS;8:PYTHON_CPU_COUNT,cpus"``. The
+    last entry is no variable and is left out here. See ``cpus_to_divide``.
     """
     managed: dict[str, str] = {}
     for group in (text or "").split(";"):
@@ -201,7 +213,7 @@ def parse_marker(text: str | None) -> dict[str, str]:
     return managed
 
 
-def format_marker(managed: Mapping[str, str]) -> str | None:
+def format_marker(managed: Mapping[str, str], cpus: int | None = None) -> str | None:
     """Write the marker, or return None when nothing is managed."""
     groups: dict[str, list[str]] = {}
     for var in VARIABLES:
@@ -209,7 +221,30 @@ def format_marker(managed: Mapping[str, str]) -> str | None:
             groups.setdefault(managed[var.name], []).append(var.name)
     if not groups:
         return None
+    if cpus is not None:
+        groups.setdefault(str(cpus), []).append(MARKED_CPUS)
     return ";".join(f"{value}:{','.join(names)}" for value, names in groups.items())
+
+
+def _marked_cpus(environ: Mapping[str, str]) -> int | None:
+    """The CPUs that the marker names, while a count from it is still in force."""
+    text = environ.get(MARKER) or ""
+    if any(environ.get(name) == value for name, value in parse_marker(text).items()):
+        for group in text.split(";"):
+            value, _, names = group.partition(":")
+            if MARKED_CPUS in names.split(",") and holds_count(value, lists=False):
+                return int(value)
+    return None
+
+
+def cpus_to_divide(cpus: int, environ: Mapping[str, str], force: bool = False) -> int:
+    """The CPUs that this process and its workers have together, for the marker.
+
+    That is ``cpus``, or the smaller number an earlier call of rightthreads
+    left there. ``force`` ignores the earlier call.
+    """
+    earlier = None if force else _marked_cpus(environ)
+    return cpus if earlier is None else min(cpus, earlier)
 
 
 def _value(environ: Mapping[str, str], name: str) -> str | None:
@@ -283,7 +318,7 @@ def whole_number(value: object, name: str) -> int:
 def skip_names(skip: Iterable[str] | str) -> set[str]:
     """The variables to leave alone. A single name may be given as a string."""
     names = {skip} if isinstance(skip, str) else set(skip)
-    unknown = sorted(str(name) for name in names if name not in _BY_NAME)
+    unknown = sorted(str(name) for name in names if name not in _BY_NAME and name != SEARCH_PATH)
     if unknown:
         raise ValueError(f"cannot skip unknown variable(s): {', '.join(unknown)}")
     return names
@@ -323,7 +358,7 @@ def plan_env(
     skip: Iterable[str] = (),
     limited: bool = True,
 ) -> list[Change]:
-    """Decide what to do with every variable in ``VARIABLES``.
+    """Decide what to do with every variable in ``VARIABLES``, and with PYTHONPATH.
 
     ``count`` is the number of usable CPUs. ``threads`` is the size to give
     each thread pool, which is ``count`` unless the CPUs are shared by
@@ -338,6 +373,12 @@ def plan_env(
     workers a count of its own in every variable that is unset. A value an
     earlier call of rightthreads set is lowered but not raised, and it is
     removed when its library should follow one the user has set since.
+
+    joblib hands a variable that is set on to each of its workers as it is.
+    So the last change adds a folder to PYTHONPATH, through which joblib gives
+    each worker its share of the CPUs. There is none with ``shared``, whose
+    counts are for one worker already, nor when the plan leaves no count of
+    its own.
     Nothing is written. Pass the result to ``apply_plan``.
     """
     count = whole_number(count, "count")
@@ -399,23 +440,55 @@ def plan_env(
             changes.append(Change(var.name, "env", "set", before, target, ", ".join(details)))
         if var.name == _OPENMP and changes[-1].action in ("set", "same", "left"):
             openmp = _number(changes[-1].after)
+    if not shared and any(map(_leaves_own_threads, changes)):
+        changes.append(_plan_joblib_hook(environ, skipped))
     return changes
 
 
-def apply_plan(changes: Iterable[Change], environ: MutableMapping[str, str]) -> None:
-    """Write a plan from ``plan_env`` into ``environ`` and update the marker."""
+def _leaves_own_threads(change: Change) -> bool:
+    """True when the variable ends up with a thread count that rightthreads chose."""
+    own = change.after is not None and change.action in ("set", "same", "left")
+    return own and _BY_NAME[change.name].counts == "threads"
+
+
+def _plan_joblib_hook(environ: Mapping[str, str], skipped: set[str]) -> Change:
+    """What to do with PYTHONPATH, so that joblib's workers share the CPUs."""
+    before = environ.get(SEARCH_PATH) or None  # Python takes an empty one for unset.
+    if SEARCH_PATH in skipped:
+        return Change(SEARCH_PATH, "env", "skipped", before, before, "skipped on request")
+    if before is not None and JOBLIB_HOOK in before.split(os.pathsep):
+        detail = "has the folder already, so that joblib's workers share the CPUs"
+        return Change(SEARCH_PATH, "env", "same", before, before, detail)
+    after = JOBLIB_HOOK if before is None else JOBLIB_HOOK + os.pathsep + before
+    detail = "one folder added, so that joblib's workers share the CPUs"
+    return Change(SEARCH_PATH, "env", "set", before, after, detail)
+
+
+def apply_plan(changes: Iterable[Change], environ: MutableMapping[str, str], cpus: int | None = None) -> None:
+    """Write a plan from ``plan_env`` into ``environ`` and update the marker.
+
+    ``cpus`` is the number of CPUs that joblib divides among its workers. The
+    default is the number that an earlier call left. A lower one in
+    PYTHON_CPU_COUNT wins when rightthreads set that. With none of these,
+    joblib divides the largest count that rightthreads set.
+    """
     managed = parse_marker(environ.get(MARKER))
+    cpus = _marked_cpus(environ) if cpus is None else whole_number(cpus, "cpus")
     for change in changes:
         if change.kind != "env":
             continue
+        if change.name == _CPU_COUNT and change.action in ("set", "same", "left"):
+            stated = _number(change.after)
+            cpus = min((n for n in (cpus, stated) if n is not None), default=None)
         if change.action in ("set", "same") and change.after is not None:
             environ[change.name] = change.after
-            managed[change.name] = change.after
+            if change.name in _BY_NAME:
+                managed[change.name] = change.after
         elif change.action == "unset":
             environ.pop(change.name, None)
     # Drop the entries whose variable was removed, or holds a value of the user's.
     managed = {name: value for name, value in managed.items() if environ.get(name) == value}
-    marker = format_marker(managed)
+    marker = format_marker(managed, cpus)
     if marker is None:
         environ.pop(MARKER, None)
     else:

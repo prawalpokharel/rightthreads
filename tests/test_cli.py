@@ -15,7 +15,7 @@ import pytest
 
 from rightthreads import VARIABLES, Detection, __version__, _apply, _cli, _detect, _report
 from rightthreads._cli import main
-from rightthreads._env import MARKER
+from rightthreads._env import JOBLIB_HOOK, MARKER, SEARCH_PATH
 
 # Seconds before a test gives up on a process. Only a guard, so a busy machine has all the time it needs.
 PATIENCE = 600
@@ -172,7 +172,7 @@ def test_run_workers_divides_the_threads_and_keeps_the_cpu_count():
     assert seen["OMP_NUM_THREADS"] == "2"
     assert seen["POLARS_MAX_THREADS"] == "2"
     assert seen["PYTHON_CPU_COUNT"] == "8"
-    assert seen[MARKER].endswith(";8:PYTHON_CPU_COUNT")
+    assert seen[MARKER].endswith(";8:PYTHON_CPU_COUNT,cpus")
     assert done.stderr.strip() == (
         "rightthreads: 8 CPUs (the count you gave), shared by 4 workers. "
         "Set 11 variables to 2 and PYTHON_CPU_COUNT to 8."
@@ -240,6 +240,25 @@ def test_run_verbose_prints_the_tables():
     done = cli("run", "--cpus", "2", "-v", "--", *child("pass"))
     assert "Usable: 2 CPUs (the count you gave)" in done.stderr
     assert "OMP_NUM_THREADS           2  set" in done.stderr
+
+
+def test_run_verbose_names_the_folder_on_pythonpath():
+    done = cli("run", "--cpus", "2", "-v", "--", *child("pass"))
+    rows = [line for line in done.stderr.splitlines() if line.startswith("  PYTHONPATH ")]
+    detail = "one folder added, so that joblib's workers share the CPUs"
+    assert rows == [f"  PYTHONPATH                +  set: {detail}"]
+    skipped = cli("run", "--cpus", "2", "-v", "--skip", SEARCH_PATH, "--", *child("pass")).stderr
+    assert "\n  PYTHONPATH                -  skipped: skipped on request\n" in skipped
+
+
+def test_the_folder_on_pythonpath_is_added_once_and_your_own_are_kept():
+    show = child("import os; print(os.environ['PYTHONPATH'])")
+    inner = [sys.executable, "-m", "rightthreads", "run", "--cpus", "2", "-q", "--"]
+    # With an empty entry at the end, which stands for the current folder.
+    own = os.pathsep.join([*filter(None, [os.environ.get(SEARCH_PATH)]), "/somewhere", ""])
+    for command in (show, [*inner, *show]):
+        done = cli("run", "--cpus", "4", "-q", "--", *command, env={SEARCH_PATH: own})
+        assert done.stdout == f"{JOBLIB_HOOK}{os.pathsep}{own}\n"
 
 
 def test_run_verbose_says_when_there_is_nothing_to_change():
@@ -571,7 +590,7 @@ def test_run_adds_only_the_variables_it_names(locale):
     # What Python itself adds shows in a program that only starts another one.
     by_python = names(child("import os; os.execvp('env', ['env'])"))
     by_run = names([sys.executable, "-m", "rightthreads", "run", "-q", "--cpus", "2", "--", "env"])
-    assert by_run - by_python == {*SET, MARKER}
+    assert by_run - by_python == {*SET, MARKER, SEARCH_PATH} - set(given)
     assert by_python - set(given) <= {"LC_CTYPE", "__CF_USER_TEXT_ENCODING"}
     if sys.platform.startswith("linux"):
         assert ("LC_CTYPE" in by_python) is (not locale)
@@ -681,9 +700,9 @@ def test_env_output_is_one_comment_then_export_and_unset_lines_whatever_a_variab
         "Kept OMP_NUM_THREADS=6?echo INJECTED #, MKL_NUM_THREADS=$(echo INJECTED) (set by you)."
     )
     assert all(line.startswith("export ") for line in lines[1:])
-    # Ten variables and the marker. No library can take a count from the value of
-    # OMP_NUM_THREADS, so none is left to follow it.
-    assert len(lines) == 1 + 10 + 1
+    # Ten variables, PYTHONPATH and the marker. No library can take a count from
+    # the value of OMP_NUM_THREADS, so none is left to follow it.
+    assert len(lines) == 1 + 10 + 1 + 1
 
 
 @pytest.mark.skipif(os.name == "nt", reason="needs a POSIX shell")

@@ -1,5 +1,5 @@
 $ docker run --rm rightthreads-bench rightthreads report --no-libraries
-rightthreads 0.1.0
+rightthreads 0.1.1
 
 Detected
   machine             8 CPUs

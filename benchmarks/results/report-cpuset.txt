@@ -1,5 +1,5 @@
 $ docker run --rm --cpuset-cpus=0-2 rightthreads-bench rightthreads report --no-libraries
-rightthreads 0.1.0
+rightthreads 0.1.1
 
 Detected
   machine             8 CPUs
@@ -22,3 +22,4 @@ Environment variables that `rightthreads run` would give the command
   ORT_INTRA_OP_NUM_THREADS  3  set
   ORT_INTER_OP_NUM_THREADS  3  set
   PYTHON_CPU_COUNT          3  set
+  PYTHONPATH                +  set: one folder added, so that joblib's workers share the CPUs

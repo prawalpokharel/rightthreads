@@ -11,7 +11,8 @@ from pathlib import Path
 
 import rightthreads
 
+package = Path(rightthreads.__file__).parent
 digest = hashlib.sha256()
-for path in sorted(Path(rightthreads.__file__).parent.glob("*.py")):
-    digest.update(path.name.encode() + b"\0" + path.read_bytes() + b"\0")
+for name, path in sorted((path.relative_to(package).as_posix(), path) for path in package.rglob("*.py")):
+    digest.update(name.encode() + b"\0" + path.read_bytes() + b"\0")
 print(digest.hexdigest())

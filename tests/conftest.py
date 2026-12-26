@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import os
+import sys
 from pathlib import Path
 
 import pytest
 
 from rightthreads._env import MARKER, UNLISTED, VARIABLES
+from rightthreads._joblib_hook import sitecustomize
 
 # A few mounts that are not cgroups, as a real mountinfo has many.
 _OTHER_MOUNTS = """\
@@ -113,7 +115,7 @@ def system(tmp_path: Path) -> FakeSystem:
 
 @pytest.fixture
 def clean_env():
-    """Run with none of the thread variables set, and put the environment back."""
+    """Run with none of the thread variables set, and put the environment and sys.meta_path back."""
     saved = dict(os.environ)
     names = [var.name for var in VARIABLES] + [MARKER, "RIGHTTHREADS_CPUS", "RIGHTTHREADS_VERBOSE"]
     for name in names:
@@ -123,5 +125,7 @@ def clean_env():
     for name in UNLISTED:
         os.unsetenv(name)
     UNLISTED.clear()
+    ours = sitecustomize._JoblibFinder
+    sys.meta_path[:] = [finder for finder in sys.meta_path if not isinstance(finder, ours)]
     os.environ.clear()
     os.environ.update(saved)

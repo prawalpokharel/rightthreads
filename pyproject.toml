@@ -74,6 +74,12 @@ strict = true
 module = ["threadpoolctl", "onnxruntime"]
 ignore_missing_imports = true
 
+[[tool.mypy.overrides]]
+# Every Python below the command reads this file, also one that is too old for annotations.
+module = "rightthreads._joblib_hook.sitecustomize"
+disallow_untyped_defs = false
+disallow_untyped_calls = false
+
 [tool.ruff]
 line-length = 110
 target-version = "py310"

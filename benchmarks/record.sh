@@ -85,6 +85,8 @@ save_all numpy-blas.txt \
 save joblib-plain.txt "$limited python joblib_workers.py"
 save joblib-rightthreads.txt "$limited rightthreads run -- python joblib_workers.py"
 save joblib-workers.txt "$limited rightthreads run --workers 2 -- python joblib_workers.py"
+save joblib-releases.txt 'benchmarks/joblib_releases.sh'
+save joblib-beside-tools.txt 'benchmarks/joblib_beside_tools.sh'
 # torchrun writes a line with the time to standard error, which would differ on every run.
 two='torchrun --nproc-per-node 2 torchrun_workers.py 2>/dev/null | sort'
 save torchrun-plain.txt "$limited $two"

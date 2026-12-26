@@ -1,5 +1,5 @@
 {
-  "version": "0.1.0",
+  "version": "0.1.1",
   "cpus": 2,
   "workers": 1,
   "earlier": null,
@@ -119,6 +119,14 @@
       "before": null,
       "after": "2",
       "detail": ""
+    },
+    {
+      "name": "PYTHONPATH",
+      "kind": "env",
+      "action": "set",
+      "before": null,
+      "after": "/usr/local/lib/python3.12/site-packages/rightthreads/_joblib_hook",
+      "detail": "one folder added, so that joblib's workers share the CPUs"
     }
   ],
   "libraries": [
@@ -207,8 +215,8 @@
       "version": "1.6.0",
       "pool": "OMP_NUM_THREADS in each of 2 workers",
       "threads_now": 1,
-      "threads_with_rightthreads": 2,
-      "note": "above joblib's own share. See --workers."
+      "threads_with_rightthreads": 1,
+      "note": ""
     },
     {
       "library": "scikit-learn",
