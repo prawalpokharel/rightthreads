@@ -128,9 +128,10 @@ def test_libraries_that_follow_openmp_are_left_when_the_user_set_it():
         assert changes[name].action == "set", name
 
 
-@pytest.mark.parametrize("value", ["abc", "0", "-1", "many threads"])
+@pytest.mark.parametrize("value", ["abc", "0", "-1", "many threads", "٤", "\uff14", "1_0"])
 def test_nothing_follows_a_leader_that_holds_no_count(value):
-    # OpenBLAS passes over such a value and starts one thread per CPU.
+    # OpenBLAS passes over all but the last and starts one thread per CPU. Of the last it reads
+    # the 1, and numexpr reads 10, as Python's int() does. int() also reads the two before it.
     changes = by_name(plan_env(2, {"OMP_NUM_THREADS": value}))
     assert changes["OMP_NUM_THREADS"].action == "kept"
     for name in FOLLOWERS:
@@ -201,6 +202,15 @@ def test_a_value_rightthreads_set_stays_when_the_leader_holds_no_count():
         ("abc", True, False),
         ("", True, False),
         (None, True, False),
+        ("+4", True, True),
+        ("04", True, True),
+        # Digits of other scripts, and what else int() reads and OpenBLAS does not, or not in full.
+        ("٤", True, False),
+        ("\uff14", True, False),
+        ("٤,2", True, False),
+        ("1_0", True, False),
+        ("\u00a04", True, False),
+        ("9" * 5000, True, False),
     ],
 )
 def test_holds_count(value, lists, expected):

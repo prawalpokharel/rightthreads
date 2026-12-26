@@ -1,1 +1,1 @@
-11 seconds for the command in report-python313.txt, with python:3.13-slim already pulled
+9 seconds for the command in report-python313.txt, with python:3.13-slim already pulled

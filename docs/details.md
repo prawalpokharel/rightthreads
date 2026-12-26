@@ -126,10 +126,11 @@ and SIGXFSZ, also when your shell ignores them, as commands started by Python's 
 - OpenBLAS also reads `OPENBLAS_DEFAULT_NUM_THREADS` and `GOTO_NUM_THREADS`, and BLIS reads `BLIS_NT`. If
   you set one of these, that library is left to follow it. An OpenBLAS built on OpenMP goes by
   `OMP_NUM_THREADS` alone.
-- A value that holds no count, such as `abc` or `0`, is kept when you set it, but nothing follows it.
-  With one in `OMP_NUM_THREADS`, OpenBLAS starts a thread for every CPU it sees, so the four variables
-  are set, and a pool that is already loaded is resized. numexpr also gets its own variable when
-  `OMP_NUM_THREADS` is a list such as `4,2`, because numexpr 2.14.2 cannot be imported with a list there.
+- A value that holds no count, such as `abc` or `0`, is kept when you set it, but nothing follows it. A
+  number in the digits of another script, such as `٤`, is no count either. With one of these in
+  `OMP_NUM_THREADS`, OpenBLAS starts a thread for every CPU it sees, so the four variables are set, and a
+  pool that is already loaded is resized. numexpr also gets its own variable when `OMP_NUM_THREADS` is a
+  list such as `4,2`, because numexpr 2.14.2 cannot be imported with a list there.
 - `--skip NAME` leaves one variable alone, and the loaded pool it controls, also with `--force`. One of
   the four libraries that is not loaded yet still follows `OMP_NUM_THREADS`, so skip both to leave it
   alone.
@@ -665,8 +666,9 @@ Docker, `detection_matrix.sh` also needs systemd and sudo, and `kubernetes_matri
 cluster. `summarize_programs.py` made `programs.txt` from the files of the two limits.
 
 The files of `record.sh`, `test_images.sh` and `record_macos.sh` are from version 0.1.1. The files on
-detection and Kubernetes and those from rented machines were recorded with version 0.1.0. Since then only
-the handling of joblib has changed. The module that finds the CPU count is the same.
+detection and Kubernetes and those from rented machines were recorded with version 0.1.0. What has changed
+since then is listed in the README. In the module that finds the CPU count it is one line, the one that
+reads `PYTHON_CPU_COUNT`.
 
 The timings of whole programs come from two virtual machines rented at Vast.ai, and the other x86-64 files
 from containers rented at RunPod. The other Linux files come from a QEMU virtual machine with Debian 13 on

@@ -22,7 +22,7 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
 
-from ._env import set_by_user
+from ._env import holds_count, set_by_user
 
 __all__ = ["Detection", "cpu_count", "detect"]
 
@@ -395,10 +395,7 @@ def _python_cpu_count(
             continue
         if text == "default":
             return None, None
-        try:
-            value = int(text)
-        except ValueError:
-            value = 0
+        value = int(text) if holds_count(text, lists=False) else 0
         if 1 <= value <= MAX_CPUS:
             return value, name
         notes.append(f"{name}={text[:40]!r} is not a whole number from 1 to {MAX_CPUS} and was ignored.")

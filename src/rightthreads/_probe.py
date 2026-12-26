@@ -17,10 +17,10 @@ relative one counts as not installed.
 from __future__ import annotations
 
 import contextlib
-import importlib.util
 import json
 import os
 import signal
+import site
 import subprocess
 import sys
 import tempfile
@@ -28,6 +28,7 @@ import threading
 from collections.abc import Iterable, Mapping
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
+from importlib.machinery import PathFinder
 
 from ._env import shown
 
@@ -177,7 +178,7 @@ def _given():
 pools = [["workers for n_jobs=-1", joblib.cpu_count()]]
 try:
     seen = joblib.Parallel(n_jobs=2)(joblib.delayed(_given)() for _ in range(4))
-    given = [int(value) for value in seen if value and value.isdigit()]
+    given = [int(value) for value in seen if value and value.isascii() and value.isdigit()]
 except Exception:
     given = []
 if given:
@@ -327,19 +328,21 @@ def installed(
 
     A new interpreter looks for them, and imports none. It gets the folder
     and the environment of a reading, which can find less than this process
-    does. ``env`` is ``os.environ`` unless given.
+    does. When it gives no answer, this process looks in the same places.
+    ``env`` is ``os.environ`` unless given.
     """
     modules = {name: module for name, module, _ in LIBRARIES}
     wanted = list(modules) if names is None else [name for name in names if name in modules]
     if not wanted:
         return []
     command = [sys.executable, "-c", _FIND, *(modules[name] for name in wanted)]
+    env = _reading_env(os.environ if env is None else env)
     try:
         with _empty_folder() as folder:
             answer = subprocess.run(
                 command,
                 cwd=folder,
-                env=_reading_env(os.environ if env is None else env),
+                env=env,
                 capture_output=True,
                 stdin=subprocess.DEVNULL,
                 text=True,
@@ -350,17 +353,24 @@ def installed(
             )
     except (OSError, subprocess.SubprocessError):
         # What stopped it stops the readings too, and each of them says why.
-        return [name for name in wanted if _findable(modules[name])]
+        folders = _searched_folders(env)
+        return [name for name in wanted if PathFinder.find_spec(modules[name], folders) is not None]
     found = set(answer.stdout.split())
     return [name for name in wanted if modules[name] in found]
 
 
-def _findable(module: str) -> bool:
-    """True when this process could import the module."""
-    try:
-        return importlib.util.find_spec(module) is not None
-    except (ImportError, ValueError):
-        return False
+def _searched_folders(env: Mapping[str, str]) -> list[str]:
+    """Where a reading with the environment ``env`` looks for installed modules.
+
+    ``sys.path`` would not do. It also has the folder of the running program,
+    and a relative entry of PYTHONPATH is an absolute one there. A folder
+    that only a .pth file names is not among these.
+    """
+    folders = env.get("PYTHONPATH", "").split(os.pathsep)
+    folders += [os.path.dirname(os.__file__), *site.getsitepackages()]
+    if site.ENABLE_USER_SITE:
+        folders.append(site.getusersitepackages())
+    return [folder for folder in folders if folder]  # An empty one stands for the current folder.
 
 
 def _count(value: object) -> int | None:

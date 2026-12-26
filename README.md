@@ -224,6 +224,19 @@ recorded by the scripts in `benchmarks/`. Windows is not verified. The timed run
 version 0.1.0. There is an older set, made on a busy laptop with a limit of 2 CPUs. NumPy showed no clear
 difference there, and PyTorch was slower under rightthreads.
 
+## Changes in 0.1.1
+
+- Each joblib worker, such as those of a scikit-learn grid search, gets its share of the CPUs. Before, each
+  one got the full count. Child processes get one more folder on `PYTHONPATH` for this, and
+  `--skip PYTHONPATH` turns it off.
+- A number in the digits of another script, such as `٤` in `OMP_NUM_THREADS`, is no count any more. OpenBLAS
+  does not read it and starts a thread for every CPU, so it now gets a count of its own. With such a number
+  in `PYTHON_CPU_COUNT`, rightthreads ignores that variable and says so.
+- `report` no longer lists packages of the current folder when its search for the installed libraries
+  fails or takes too long.
+- `report` no longer ends with an error when a variable holds a letter that standard output cannot show.
+- The documentation covers Kubernetes, CPU requests and the times of three whole programs.
+
 ## Development
 
 In a clone of the repository:

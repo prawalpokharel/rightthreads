@@ -26,6 +26,14 @@ from rightthreads._stderr import say
 # Seconds before a test gives up on a process. Only a guard, so a busy machine has all the time it needs.
 PATIENCE = 600
 
+
+@pytest.fixture(autouse=True)
+def no_default_limit(monkeypatch):
+    """Let a test that relies on the default of two minutes fail everywhere, not only on a busy machine."""
+    for function in (_probe.read_libraries, _probe.installed):
+        monkeypatch.setitem(function.__kwdefaults__, "timeout", 0.001)
+
+
 QUOTA = Detection(
     effective=2,
     decided_by="quota",
@@ -442,16 +450,18 @@ def test_library_rows_flag_joblib_workers_that_get_more_threads():
 def test_real_joblib_workers_inherit_a_variable_that_is_set():
     pytest.importorskip("joblib")
     env = {k: v for k, v in os.environ.items() if not k.endswith("_THREADS")}
-    out = _probe.read_libraries({"unset": env, "set": dict(env, OMP_NUM_THREADS="3")}, names=["joblib"])
+    environments = {"unset": env, **{value: dict(env, OMP_NUM_THREADS=value) for value in ("3", "٤")}}
+    out = _probe.read_libraries(environments, names=["joblib"], timeout=PATIENCE)
     pool = "OMP_NUM_THREADS in each of 2 workers"
-    unset, given = dict(out["joblib"]["unset"].pools), dict(out["joblib"]["set"].pools)
+    unset, given, junk = (dict(reading.pools) for reading in out["joblib"].values())
     assert given[pool] == 3
+    assert pool not in junk  # No library takes a count from it.
     # joblib's own share: the CPUs it counts, divided by the two workers.
     assert unset[pool] == max(1, unset["workers for n_jobs=-1"] // 2)
 
 
 def test_the_python_reading_is_the_interpreters_own_count():
-    out = _probe.read_libraries({"now": dict(os.environ)}, names=["python"])
+    out = _probe.read_libraries({"now": dict(os.environ)}, names=["python"], timeout=PATIENCE)
     reading = out["python"]["now"]
     assert reading.version == sys.version.split()[0]
     assert dict(reading.pools)["os.cpu_count()"] == os.cpu_count()
@@ -479,13 +489,14 @@ def test_report_as_dict():
 def test_installed_lists_only_what_can_be_imported(monkeypatch):
     libraries = (("a", "json", ""), ("b", "no_such_module_for_rightthreads", ""), ("c", "os", ""))
     monkeypatch.setattr(_probe, "LIBRARIES", libraries)
-    assert _probe.installed() == ["a", "c"]
-    assert _probe.installed(["c", "b", "unknown"]) == ["c"]
+    assert _probe.installed(timeout=PATIENCE) == ["a", "c"]
+    assert _probe.installed(["c", "b", "unknown"], timeout=PATIENCE) == ["c"]
 
 
 def test_python_itself_is_always_in_the_list():
-    assert "python" in _probe.installed()
-    assert set(_probe.installed()) <= {name for name, _, _ in _probe.LIBRARIES}
+    found = _probe.installed(timeout=PATIENCE)
+    assert "python" in found
+    assert set(found) <= {name for name, _, _ in _probe.LIBRARIES}
 
 
 def test_a_reading_is_parsed_from_the_last_json_line():
@@ -514,7 +525,7 @@ def test_a_reading_never_imports_a_module_from_the_current_folder(tmp_path, monk
     (checkout / "json.py").write_text(f"open({str(marker)!r}, 'a').write('ran\\n')\n")
     (checkout / "numpy.py").write_text(f"open({str(marker)!r}, 'a').write('ran\\n')\n")
     monkeypatch.chdir(checkout)
-    out = _probe.read_libraries({"now": dict(os.environ)}, names=["python", "numpy"])
+    out = _probe.read_libraries({"now": dict(os.environ)}, names=["python", "numpy"], timeout=PATIENCE)
     assert not marker.exists()
     assert dict(out["python"]["now"].pools)["os.cpu_count()"] == os.cpu_count()
 
@@ -547,7 +558,7 @@ def test_a_relative_pythonpath_entry_reaches_no_reading(checkout, monkeypatch, e
     _, log = checkout
     # An absolute entry beside it is still used.
     path = os.pathsep.join([entry, os.path.dirname(os.path.dirname(rightthreads.__file__))])
-    out = _probe.read_libraries({"now": dict(os.environ, PYTHONPATH=path)})
+    out = _probe.read_libraries({"now": dict(os.environ, PYTHONPATH=path)}, timeout=PATIENCE)
     assert not log.exists()
     assert dict(out["python"]["now"].pools)["os.cpu_count()"] == os.cpu_count()
     # Found only in the current folder, so it counts as not installed.
@@ -560,9 +571,9 @@ def test_an_absolute_pythonpath_entry_reaches_the_readings(tmp_path, monkeypatch
     snippet = "import rightthreads_demo_module as m\n_emit('0', [['n', m.N]])"
     monkeypatch.setattr(_probe, "LIBRARIES", (("demo", "rightthreads_demo_module", snippet),))
     env = dict(os.environ, PYTHONPATH=os.pathsep.join(["", str(tmp_path)]))
-    assert _probe.installed(env=env) == ["demo"]
-    assert _probe.read_libraries({"now": env})["demo"]["now"].pools == (("n", 7),)
-    assert _probe.installed(env=dict(os.environ, PYTHONPATH="")) == []
+    assert _probe.installed(env=env, timeout=PATIENCE) == ["demo"]
+    assert _probe.read_libraries({"now": env}, timeout=PATIENCE)["demo"]["now"].pools == (("n", 7),)
+    assert _probe.installed(env=dict(os.environ, PYTHONPATH=""), timeout=PATIENCE) == []
 
 
 def test_only_absolute_pythonpath_entries_are_kept():
@@ -575,7 +586,7 @@ def test_only_absolute_pythonpath_entries_are_kept():
 
 
 @pytest.mark.parametrize("failure", ["cannot start", "exit status 1", "too slow"])
-def test_libraries_are_looked_for_here_when_no_interpreter_can_look(monkeypatch, failure):
+def test_libraries_are_looked_for_here_when_no_interpreter_can_look(checkout, monkeypatch, tmp_path, failure):
     def run(command, **options):
         if failure == "cannot start":
             raise OSError("no more processes")
@@ -586,11 +597,49 @@ def test_libraries_are_looked_for_here_when_no_interpreter_can_look(monkeypatch,
         return subprocess.CompletedProcess(command, 1, "", "")
 
     monkeypatch.setattr(_probe.subprocess, "run", run)
-    # The search raises for a module that something put into sys.modules by hand.
+    # It looks where a reading would. The program's own folder is not among these, nor the current one.
+    folder, log = checkout
+    monkeypatch.syspath_prepend(folder)
+    added = tmp_path / "added"
+    added.mkdir()
+    (added / "rightthreads_added_module.py").write_text("")
+    path = [".", "", "../checkout", str(added), os.environ.get("PYTHONPATH", "")]
+    monkeypatch.setenv("PYTHONPATH", os.pathsep.join(path))
     monkeypatch.setitem(sys.modules, "put_there_by_hand", types.ModuleType("put_there_by_hand"))
-    modules = ("json", "no_such_module_for_rightthreads", "put_there_by_hand")
-    monkeypatch.setattr(_probe, "LIBRARIES", tuple((name, name, "") for name in modules))
-    assert _probe.installed() == ["json"]
+    here = ("rightthreads_demo_module", "no_such_module_for_rightthreads", "put_there_by_hand")
+    there = ("json", "pytest", "rightthreads_added_module")
+    monkeypatch.setattr(_probe, "LIBRARIES", tuple((name, name, "") for name in (*here, *there)))
+    assert _probe.installed(timeout=PATIENCE) == list(there)
+    assert not log.exists()
+
+
+@pytest.mark.parametrize("used", [True, False, None])
+def test_the_packages_of_the_user_are_looked_for_where_python_uses_them(tmp_path, monkeypatch, used):
+    monkeypatch.setattr(_probe.site, "ENABLE_USER_SITE", used)
+    monkeypatch.setattr(_probe.site, "getusersitepackages", lambda: str(tmp_path))
+    folders = _probe._searched_folders({})
+    assert (str(tmp_path) in folders) is bool(used)
+    assert all(map(os.path.isabs, folders))  # An empty one would be the current folder.
+
+
+def test_a_finder_without_an_answer_does_not_open_the_current_folder(checkout):
+    # At its start Python makes an absolute entry of sys.path out of the ".".
+    folder, _ = checkout
+    (folder / "json.py").unlink()  # This program imports the one of Python.
+    package = os.path.dirname(os.path.dirname(rightthreads.__file__))
+    code = """
+import sys
+from rightthreads import _probe
+_probe.LIBRARIES += (("demo", "rightthreads_demo_module", ""),)
+print(sys.path, *_probe.installed(["python", "demo"], timeout=0.001), sep="|")
+"""
+    env = dict(os.environ, PYTHONPATH=os.pathsep.join([".", package]))
+    done = subprocess.run(
+        [sys.executable, "-c", code], capture_output=True, text=True, env=env, timeout=PATIENCE
+    )
+    path, *found = done.stdout.strip().split("|")
+    assert repr(os.path.realpath(folder)) in path or repr(str(folder)) in path
+    assert found == ["python"]
 
 
 @pytest.mark.parametrize(
@@ -629,7 +678,7 @@ signal.signal(signal.SIGINT, signal.default_int_handler)
 sleeper = "open(os.path.join({str(tmp_path)!r}, str(os.getpid())), 'w').close(); import time; time.sleep(900)"
 _probe.LIBRARIES = tuple((f"lib{{i}}", "os", sleeper) for i in range(6))
 try:
-    _probe.read_libraries({{"now": dict(os.environ)}})
+    _probe.read_libraries({{"now": dict(os.environ)}}, timeout={PATIENCE})
 except KeyboardInterrupt:
     sys.exit(42)
 """
@@ -911,7 +960,8 @@ def test_read_libraries_runs_each_library_in_each_environment(monkeypatch):
     snippet = "_emit('1', [['threads', int(os.environ['N'])]])"
     monkeypatch.setattr(_probe, "LIBRARIES", (("json", "json", snippet),))
     base = dict(os.environ)
-    out = _probe.read_libraries({"now": dict(base, N="8"), "planned": dict(base, N="2")})
+    environments = {"now": dict(base, N="8"), "planned": dict(base, N="2")}
+    out = _probe.read_libraries(environments, timeout=PATIENCE)
     assert out == {
         "json": {
             "now": Reading("json", "1", (("threads", 8),)),
@@ -1108,7 +1158,8 @@ def test_real_onnxruntime_reads_both_of_its_variables():
 def test_real_numexpr_reading():
     pytest.importorskip("numexpr")
     env = {k: v for k, v in os.environ.items() if not k.endswith("_THREADS")}
-    out = _probe.read_libraries({"now": dict(env, NUMEXPR_NUM_THREADS="3")}, names=["numexpr"])
+    env["NUMEXPR_NUM_THREADS"] = "3"
+    out = _probe.read_libraries({"now": env}, names=["numexpr"], timeout=PATIENCE)
     assert out["numexpr"]["now"].pools == (("threads", 3),)
 
 

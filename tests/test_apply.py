@@ -2740,7 +2740,7 @@ else:
 """
 
 
-@pytest.mark.parametrize("value", ["abc", "0"])
+@pytest.mark.parametrize("value", ["abc", "0", "٤"])
 def test_real_blas_is_sized_when_openmps_variable_holds_no_count(clean_env, value):
     for module in ("numpy", "threadpoolctl"):
         if importlib.util.find_spec(module) is None:
@@ -2750,6 +2750,29 @@ def test_real_blas_is_sized_when_openmps_variable_holds_no_count(clean_env, valu
     if not pools:
         pytest.skip("threadpoolctl cannot read NumPy's BLAS here")
     assert set(pools) == {1}
+
+
+REAL_BLAS_SIZE = """
+import json
+
+import numpy  # noqa: F401
+import threadpoolctl
+
+print(json.dumps([i["num_threads"] for i in threadpoolctl.threadpool_info() if i["user_api"] == "blas"]))
+"""
+
+
+def test_real_blas_reads_no_count_in_digits_of_another_script(clean_env):
+    # Python's int() reads a 1 in the last value. The BLAS starts as many threads as without it.
+    for module in ("numpy", "threadpoolctl"):
+        if importlib.util.find_spec(module) is None:
+            pytest.skip(f"{module} is not installed")
+    unset = _real(REAL_BLAS_SIZE, "")
+    clean_env["OMP_NUM_THREADS"] = "+1"
+    if set(_real(REAL_BLAS_SIZE, "")) != {1}:
+        pytest.skip("threadpoolctl cannot read NumPy's BLAS here")
+    clean_env["OMP_NUM_THREADS"] = "\u0661"
+    assert _real(REAL_BLAS_SIZE, "") == unset
 
 
 def test_real_openblas_follows_the_users_default_count(clean_env):
@@ -2764,7 +2787,7 @@ def test_real_openblas_follows_the_users_default_count(clean_env):
     assert set(pools) == {1}
 
 
-@pytest.mark.parametrize("value", ["abc", "0", "4,2"])
+@pytest.mark.parametrize("value", ["abc", "0", "4,2", "٤"])
 def test_real_numexpr_can_be_imported_when_openmps_variable_holds_no_plain_count(clean_env, value):
     if importlib.util.find_spec("numexpr") is None:
         pytest.skip("numexpr is not installed")

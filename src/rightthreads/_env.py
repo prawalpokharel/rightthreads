@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import numbers
 import os
+import re
 from collections.abc import Iterable, Mapping, MutableMapping
 from dataclasses import asdict, dataclass
 from typing import Any
@@ -35,6 +36,10 @@ CALLING_THREAD = "for the calling thread only"
 # is none of those the library picks by itself.
 SIZED_BY_PROGRAM = "sized by your program, not by the library"
 
+
+# A whole number as OpenBLAS, the OpenMP runtimes and Polars read one. int()
+# also takes "1_0" and the digits of other scripts.
+_WHOLE_NUMBER = re.compile(r"\s*\+?[0-9]+\s*", re.ASCII)
 
 # Variables that apply() gave to child processes without a place in os.environ.
 UNLISTED: dict[str, str] = {}
@@ -263,18 +268,20 @@ def set_by_user(environ: Mapping[str, str], name: str) -> bool:
 
 def _number(value: str | None) -> int | None:
     """The leading whole number of a value such as ``"4"`` or ``"4,2"``."""
+    first = (value or "").split(",")[0]
     try:
-        return int((value or "").split(",")[0])
-    except ValueError:
+        return int(first) if _WHOLE_NUMBER.fullmatch(first) else None
+    except ValueError:  # It has more digits than int() converts.
         return None
 
 
 def holds_count(value: str | None, lists: bool = True) -> bool:
     """True when a library can take a thread count from this value.
 
-    ``"abc"`` and ``"0"`` are no counts, and a library that finds one there
-    does not get its size from it. Of a list such as ``"4,2"`` the first
-    number counts, unless ``lists`` is false.
+    ``"abc"`` and ``"0"`` are no counts, and neither is a number in other
+    digits than 0 to 9. A library that finds one there does not get its size
+    from it. Of a list such as ``"4,2"`` the first number counts, unless
+    ``lists`` is false.
     """
     number = _number(value) if lists or "," not in (value or "") else None
     return number is not None and number >= 1
@@ -371,8 +378,9 @@ def plan_env(
     gives it the count, whether the user set it or this plan does. With
     ``shared`` it follows only one the user set, because joblib gives its
     workers a count of its own in every variable that is unset. A value an
-    earlier call of rightthreads set is lowered but not raised, and it is
-    removed when its library should follow one the user has set since.
+    earlier call of rightthreads set is lowered, and raised only when
+    ``force`` is true. It is removed when its library should follow one the
+    user has set since.
 
     joblib hands a variable that is set on to each of its workers as it is.
     So the last change adds a folder to PYTHONPATH, through which joblib gives

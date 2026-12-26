@@ -692,6 +692,32 @@ def test_env_output_works_in_sh():
 HOSTILE = "6\necho INJECTED #"
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="names are not bytes there")
+@pytest.mark.parametrize("name", [b"/caf\xc3\xa9", b"/caf\xe9"], ids=["UTF-8", "not UTF-8"])
+@pytest.mark.parametrize("output", ["ascii:strict", "latin-1:strict", "utf-8:strict"])
+def test_env_gives_the_shell_a_folder_name_as_it_was(name, output):
+    # Standard output has no code for some of these, and another code for others.
+    command = f'eval "$({RIGHTTHREADS} env --cpus 2)" && printf "%s\\n" "$PYTHONPATH" "$POLARS_MAX_THREADS"'
+    package = base_env().get("PYTHONPATH", "").encode()
+    before = os.pathsep.encode().join(filter(None, [package, name]))
+    env = {key.encode(): value.encode() for key, value in base_env().items()}
+    env.update({b"PYTHONPATH": before, b"PYTHONIOENCODING": output.encode(), b"OMP_NUM_THREADS": b"\xc3\xa9"})
+    done = subprocess.run(["sh", "-c", command], capture_output=True, env=env, timeout=PATIENCE)
+    assert done.stdout == os.fsencode(JOBLIB_HOOK) + os.pathsep.encode() + before + b"\n2\n"
+    assert done.stderr == b""
+
+
+def test_env_and_report_escape_what_standard_output_has_no_code_for():
+    env = {"PYTHONIOENCODING": "ascii", "OMP_NUM_THREADS": "\u0664"}
+    exports, text = (
+        cli("env", "--cpus", "2", env=env),
+        cli("report", "--cpus", "2", "--no-libraries", env=env),
+    )
+    assert "Kept OMP_NUM_THREADS=\\u0664 (set by you)" in exports.stdout.splitlines()[0]
+    assert "OMP_NUM_THREADS           \\u0664  kept: set by you" in text.stdout
+    assert (exports.returncode, text.returncode) == (0, 0)
+
+
 def test_env_output_is_one_comment_then_export_and_unset_lines_whatever_a_variable_holds():
     done = cli("env", "--cpus", "2", env={"OMP_NUM_THREADS": HOSTILE, "MKL_NUM_THREADS": "$(echo INJECTED)"})
     lines = done.stdout.splitlines()
@@ -745,6 +771,14 @@ def test_env_removes_the_marker_when_nothing_is_managed_any_more():
         "# rightthreads: 4 CPUs (the count you gave). Would remove OPENBLAS_NUM_THREADS"
     )
     assert lines[1:] == ["unset OPENBLAS_NUM_THREADS", f"unset {MARKER}"]
+
+
+@pytest.mark.skipif(os.name == "nt", reason="needs a POSIX shell")
+@pytest.mark.parametrize("arguments", ["env --cpus 2", "count --cpus 2", "report --cpus 2 --no-libraries"])
+def test_a_command_with_its_standard_output_closed_says_nothing(arguments):
+    command = ["sh", "-c", f"{RIGHTTHREADS} {arguments} >&-"]
+    done = subprocess.run(command, capture_output=True, text=True, env=base_env(), timeout=PATIENCE)
+    assert (done.returncode, done.stdout, done.stderr) == (0, "", "")
 
 
 @pytest.mark.skipif(os.name == "nt", reason="needs a POSIX shell")
@@ -811,7 +845,14 @@ def test_report_text():
 
 def test_report_reads_real_libraries():
     pytest.importorskip("numexpr")
-    done = cli("report", "--cpus", "2", "--json")
+    # The command gives each library two minutes. On a busy machine that can be too little.
+    code = f"""
+import functools
+from rightthreads import _cli
+_cli.report = functools.partial(_cli.report, timeout={PATIENCE})
+_cli.main(["report", "--cpus", "2", "--json"])
+"""
+    done = subprocess.run(child(code), capture_output=True, text=True, env=base_env(), timeout=PATIENCE)
     data = json.loads(done.stdout)
     rows = {(row["library"], row["pool"]): row for row in data["libraries"]}
     numexpr = rows[("numexpr", "threads")]

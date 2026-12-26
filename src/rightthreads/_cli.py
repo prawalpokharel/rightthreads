@@ -316,10 +316,7 @@ def _report(args: argparse.Namespace) -> int:
             skip=args.skip,
             libraries=not args.no_libraries,
         )
-    if args.json:
-        print(json.dumps(result.as_dict(), indent=2))
-    else:
-        print(result)
+    _print(json.dumps(result.as_dict(), indent=2) if args.json else str(result))
     return 0
 
 
@@ -337,16 +334,22 @@ def _env(args: argparse.Namespace) -> int:
     summary = summary_line(detection, changes, applied=False, workers=args.workers, earlier=earlier)
     # The output is meant for eval, so the comment has to stay one line
     # whatever the variables hold.
-    print(f"# {shown(summary, limit=2000)}")
+    _print(f"# {shown(summary, limit=2000)}")
+    lines = []
     for change in changes:
         if change.action in ("set", "same") and change.after is not None:
-            print(f"export {change.name}={shlex.quote(change.after)}")
+            lines.append(f"export {change.name}={shlex.quote(change.after)}")
         elif change.action == "unset":
-            print(f"unset {change.name}")
+            lines.append(f"unset {change.name}")
     if changes and MARKER in env:
-        print(f"export {MARKER}={shlex.quote(env[MARKER])}")
+        lines.append(f"export {MARKER}={shlex.quote(env[MARKER])}")
     elif changes and MARKER in os.environ:
-        print(f"unset {MARKER}")
+        lines.append(f"unset {MARKER}")
+    if sys.stdout is not None:
+        # A folder on PYTHONPATH can have any name. The shell needs the bytes
+        # it has there, and standard output may have others for it, or none.
+        sys.stdout.flush()
+        sys.stdout.buffer.write(os.fsencode("".join(f"{line}\n" for line in lines)))
     return 0
 
 
@@ -359,6 +362,12 @@ def _dispatch(argv: Sequence[str] | None) -> int:
         parser.print_help()
         return 2
     return handler(args)
+
+
+def _print(text: str) -> None:
+    """Print, with an escape for each letter that standard output has no code for."""
+    encoding = getattr(sys.stdout, "encoding", None) or "utf-8"
+    print(text.encode(encoding, "backslashreplace").decode(encoding))
 
 
 def _flush_stdout() -> None:

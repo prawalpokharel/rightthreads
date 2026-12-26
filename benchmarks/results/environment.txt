@@ -1,10 +1,10 @@
 docker:  26.1.5+dfsg1, Debian GNU/Linux 13 (trixie)
 kernel:  6.12.122+deb13-arm64 aarch64
 CPUs:    8
-memory:  4102520832 bytes
+memory:  4102524928 bytes
 cgroup:  v2, systemd driver
-image:   sha256:1876d9c4497558f28b631045ac9a384e0cc94342355afc9a3b197dcf64cd04ad
-source:  2a4a786c27a013488077efb5617c63c9e0ebd3db511a81bbd3eb0d51add0ad3c (benchmarks/source_hash.py)
+image:   sha256:26083d6db03831dd87c8e4ee773d809d35424187fb7086ae499282097c647b40
+source:  df82cac52b4c22e85a4b5d4f9387e22702b89f7877cdc59f01488731ea2490d9 (benchmarks/source_hash.py)
 
 Packages in rightthreads-bench:
 cloudpickle==3.1.3

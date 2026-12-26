@@ -15,7 +15,8 @@ pytestmark = pytest.mark.skipif(not BENCHMARKS.is_dir(), reason="the benchmarks 
 
 def script(name: str, *arguments: str) -> subprocess.CompletedProcess[str]:
     command = [sys.executable, str(BENCHMARKS / name), *arguments]
-    return subprocess.run(command, capture_output=True, text=True, timeout=120)
+    # The limit is only a guard, so a busy machine has all the time it needs.
+    return subprocess.run(command, capture_output=True, text=True, timeout=600)
 
 
 def a_run(label: str, seconds: float, **fields: object) -> dict[str, object]:

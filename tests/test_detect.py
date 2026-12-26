@@ -1458,12 +1458,21 @@ def test_python_cpu_count_default_or_empty_is_no_override(system, value):
     assert d.notes == ()
 
 
-@pytest.mark.parametrize("value", ["0", "-2", "two", "2.5"])
-def test_python_cpu_count_invalid_is_ignored_with_a_note(system, value):
-    d = run(limited_system(system), environ={"PYTHON_CPU_COUNT": value})
+# Python 3.13 and newer do not start with any of these.
+@pytest.mark.parametrize("value", ["0", "-2", "two", "2.5", "4,2", "٤", "\uff14", "1_0"])
+@pytest.mark.parametrize("option", [False, True], ids=["variable", "option"])
+def test_python_cpu_count_invalid_is_ignored_with_a_note(system, value, option):
+    given = {"xoptions": {"cpu_count": value}} if option else {"environ": {"PYTHON_CPU_COUNT": value}}
+    d = run(limited_system(system), **given)
     assert d.effective == 2
     assert d.python_cpu_count is None
     assert len(d.notes) == 1
+
+
+@pytest.mark.parametrize("value", ["+4", " 4", "04"])
+def test_python_cpu_count_is_read_as_python_reads_it(system, value):
+    d = run(limited_system(system), environ={"PYTHON_CPU_COUNT": value})
+    assert (d.effective, d.decided_by) == (4, "PYTHON_CPU_COUNT")
 
 
 def test_x_option_wins_over_the_environment_variable(system):
