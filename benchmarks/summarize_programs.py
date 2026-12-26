@@ -29,6 +29,22 @@ def mean_seconds(runs: list[dict], label: str) -> float:
     return statistics.mean(run["seconds"] for run in runs if run["label"] == label)
 
 
+def was_stopped(runs: list[dict], label: str) -> bool:
+    return any(run.get("stopped") for run in runs if run["label"] == label)
+
+
+def shown(run: dict) -> str:
+    return f"{'over ' if run.get('stopped') else ''}{run['seconds']:.1f}"
+
+
+def ratio(runs: list[dict], label: str) -> str:
+    """Plain seconds divided by this condition's. A run that was stopped would have taken longer."""
+    value = f"{mean_seconds(runs, PLAIN) / mean_seconds(runs, label):.2f}"
+    if was_stopped(runs, PLAIN):
+        return "unknown" if was_stopped(runs, label) else f"over {value}"
+    return f"under {value}" if was_stopped(runs, label) else value
+
+
 def summary(program: str, runs: list[dict]) -> str:
     blocks, left_over = split(runs)
     labels = list(dict.fromkeys(run["label"] for run in runs))
@@ -46,31 +62,31 @@ def summary(program: str, runs: list[dict]) -> str:
         ("condition", "mean", "lowest run", "highest run", "CPU seconds", "periods paused", "plain / this")
     ]
     for label in labels:
-        mine = [run for run in runs if run["label"] == label]
-        seconds = [run["seconds"] for run in mine]
+        mine = sorted((run for run in runs if run["label"] == label), key=lambda run: run["seconds"])
         counted = all("cpu_seconds" in run and "throttled_periods" in run for run in mine)
         paused = sum(run.get("throttled_periods", 0) for run in mine)
         periods = sum(run.get("periods", 0) for run in mine)
         rows.append(
             (
                 label,
-                f"{statistics.mean(seconds):.1f}",
-                f"{min(seconds):.1f}",
-                f"{max(seconds):.1f}",
+                f"{'over ' if was_stopped(runs, label) else ''}{mean_seconds(runs, label):.1f}",
+                shown(mine[0]),
+                shown(mine[-1]),
                 f"{statistics.mean(run['cpu_seconds'] for run in mine):.0f}" if counted else "not counted",
                 f"{paused} of {periods}" if counted else "not counted",
-                "" if label == PLAIN else f"{mean_seconds(runs, PLAIN) / statistics.mean(seconds):.2f}",
+                "" if label == PLAIN else ratio(runs, label),
             )
         )
     lines.append(table(rows))
     for label in labels:
         if label != PLAIN:
-            ratios = [mean_seconds(block, PLAIN) / mean_seconds(block, label) for block in blocks]
-            lines.append(f"  plain / {label}, in each block: {', '.join(f'{r:.2f}' for r in ratios)}")
+            ratios = ", ".join(ratio(block, label) for block in blocks)
+            lines.append(f"  plain / {label}, in each block: {ratios}")
     results = dict.fromkeys(run["result"] for run in runs)
     for result in results:
         times = sum(run["result"] == result for run in runs)
-        lines.append(f"  printed by {'every run' if len(results) == 1 else f'{times} runs'}: {result}")
+        who = "every run" if len(results) == 1 else f"{times} run{'s' if times > 1 else ''}"
+        lines.append(f"  printed by {who}: {result}")
     return "\n".join(lines)
 
 

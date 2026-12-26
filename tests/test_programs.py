@@ -71,6 +71,17 @@ def test_a_failed_program_gives_no_record():
     assert "no memory" in done.stderr
 
 
+def test_a_run_is_stopped_at_its_limit():
+    # The child process keeps the output open, so the run would last a minute if the child were left alive.
+    program = "import subprocess; print('begun', flush=True); subprocess.run(['sleep', '60'])"
+    done = script("time_program.py", "--label", "plain", "--limit", "2", "--", sys.executable, "-c", program)
+    assert done.returncode == 0, done.stderr
+    run = json.loads(done.stdout)
+    assert run["stopped"] is True
+    assert 2 <= run["seconds"] < 30
+    assert run["result"] == "nothing, it was stopped"
+
+
 def test_the_summary_weights_every_condition_the_same(tmp_path):
     first = [("plain", 9.0), ("rightthreads", 5.0), ("rightthreads", 5.0), ("plain", 11.0)]
     second = [("plain", 20.0), ("rightthreads", 20.0), ("rightthreads", 30.0), ("plain", 20.0)]
@@ -95,6 +106,24 @@ def test_the_summary_takes_a_third_condition(tmp_path):
     done = summary_of(tmp_path, [a_run(label, seconds[label]) for label in order])
     assert "plain / rightthreads, in each block: 0.50" in done.stdout
     assert "plain / with --workers, in each block: 2.00" in done.stdout
+
+
+def test_a_stopped_run_gives_a_bound(tmp_path):
+    slow = {"stopped": True, "result": "nothing, it was stopped"}
+    runs = [a_run("plain", 10.0), a_run("rightthreads", 90.0), a_run("rightthreads", 110.0, **slow)]
+    done = summary_of(tmp_path, [*runs, a_run("plain", 10.0)])
+    assert done.returncode == 0, done.stderr
+    lines = [" ".join(line.split()) for line in done.stdout.splitlines()]
+    assert "rightthreads over 100.0 90.0 over 110.0 200 6 of 2000 under 0.10" in lines
+    assert "plain / rightthreads, in each block: under 0.10" in lines
+    assert "printed by 1 run: nothing, it was stopped" in lines
+
+
+@pytest.mark.parametrize(("sized", "expected"), [(False, "over 5.00"), (True, "unknown")])
+def test_a_stopped_plain_run_gives_a_bound(tmp_path, sized, expected):
+    plain, other = a_run("plain", 50.0, stopped=True), a_run("rightthreads", 10.0, stopped=sized)
+    done = summary_of(tmp_path, [plain, other, other, plain])
+    assert f"plain / rightthreads, in each block: {expected}\n" in done.stdout
 
 
 def test_programs_are_summarised_one_by_one(tmp_path):

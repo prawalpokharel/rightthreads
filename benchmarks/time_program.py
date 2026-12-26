@@ -13,6 +13,7 @@ import argparse
 import json
 import os
 import platform
+import signal
 import subprocess
 import sys
 import time
@@ -38,18 +39,29 @@ def main() -> int:
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
     parser.add_argument("--label", required=True, help="name of the condition, copied into the output")
+    parser.add_argument("--limit", type=float, help="seconds after which the program is stopped")
     parser.add_argument("command", nargs="+", help="the program, after --")
     args = parser.parse_args()
 
     started = datetime.now(timezone.utc)
     before = cpu_stat()
     begin = time.perf_counter()
-    done = subprocess.run(args.command, capture_output=True, text=True)
+    # In a session of its own, so that its worker processes can be stopped with it.
+    process = subprocess.Popen(
+        args.command, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, start_new_session=True
+    )
+    stopped = False
+    try:
+        output, errors = process.communicate(timeout=args.limit)
+    except subprocess.TimeoutExpired:
+        stopped = True
+        os.killpg(process.pid, signal.SIGKILL)
+        output, errors = process.communicate()
     seconds = time.perf_counter() - begin
     after = cpu_stat()
-    if done.returncode != 0:
-        print(f"{' '.join(args.command)} ended with status {done.returncode}:", file=sys.stderr)
-        print(done.stdout + done.stderr, file=sys.stderr)
+    if process.returncode != 0 and not stopped:
+        print(f"{' '.join(args.command)} ended with status {process.returncode}:", file=sys.stderr)
+        print(output + errors, file=sys.stderr)
         return 1
 
     record: dict[str, object] = {
@@ -58,6 +70,7 @@ def main() -> int:
         "command": args.command,
         "started_utc": started.strftime("%Y-%m-%dT%H:%M:%SZ"),
         "seconds": round(seconds, 3),
+        "stopped": stopped,
         "python": platform.python_version(),
         "machine": platform.machine(),
         "os_cpu_count": os.cpu_count(),
@@ -71,9 +84,9 @@ def main() -> int:
         if counter in before and counter in after:
             record[name] = round((after[counter] - before[counter]) / 1e6, 2)
     record["rightthreads"] = next(
-        (line for line in done.stderr.splitlines() if line.startswith("rightthreads:")), None
+        (line for line in errors.splitlines() if line.startswith("rightthreads:")), None
     )
-    record["result"] = last_line(done.stdout)
+    record["result"] = "nothing, it was stopped" if stopped else last_line(output)
     print(json.dumps(record))
     return 0
 

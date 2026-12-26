@@ -1,0 +1,7 @@
+# Image in which benchmarks/run_programs.sh times whole programs.
+# Build from the repository root, after rightthreads-bench:
+#   docker build -f benchmarks/Dockerfile.programs -t rightthreads-programs .
+FROM rightthreads-bench
+COPY benchmarks/requirements.txt /tmp/requirements.txt
+COPY benchmarks/programs/requirements.txt /tmp/programs/requirements.txt
+RUN pip install --no-cache-dir --root-user-action=ignore -r /tmp/programs/requirements.txt

@@ -2,15 +2,17 @@
 # Times the programs in benchmarks/programs, plain and under rightthreads run, in the order
 # plain, rightthreads, rightthreads, plain, and repeats that block. The grid search starts
 # worker processes, so it also runs with --workers, and every condition of it comes once in
-# each half of a block. Run from the repository root, with a name for the two files in
-# benchmarks/results, on a machine that does nothing else:
+# each half of a block. It takes a name for its two files in benchmarks/results, and the
+# number of blocks. Run it in a container with a CPU limit, from the repository root, on a
+# machine that does nothing else. benchmarks/Dockerfile.programs builds the image:
 #
-#   benchmarks/run_programs.sh x86-64-quota [blocks]
+#   docker run --rm --cpus=2 -v "$PWD:/work" -w /work rightthreads-programs \
+#       benchmarks/run_programs.sh 2-cpus 4
 #
-# It uses the environment that is active, with rightthreads and the packages in
-# benchmarks/programs/requirements.txt, and the CPU limit that the machine has already.
-# GRID_SEARCH, FEATURE_PIPELINE and TRAIN_CNN hold options for the programs, such as
-# TRAIN_CNN="--epochs 4".
+# GRID_SEARCH, FEATURE_PIPELINE and TRAIN_CNN in the environment hold options for the
+# programs, such as TRAIN_CNN="--epochs 4". With many CPUs the grid search takes very long
+# under a plain rightthreads run. LIMIT=300 stops a run after so many seconds, and
+# GRID_BLOCKS sets a smaller number of blocks for that program.
 set -eu
 out="benchmarks/results/programs-$1"
 blocks="${2:-4}"
@@ -19,7 +21,7 @@ workers="$(rightthreads count)"
 timed() {
     label="$1"
     shift
-    python benchmarks/time_program.py --label "$label" -- "$@" >> "$out.jsonl"
+    python benchmarks/time_program.py --label "$label" ${LIMIT:+--limit "$LIMIT"} -- "$@" >> "$out.jsonl"
 }
 
 plain() {
@@ -37,9 +39,11 @@ shared() {
 : > "$out.jsonl"
 block=0
 while [ "$block" -lt "$blocks" ]; do
-    for condition in plain sized shared shared sized plain; do
-        "$condition" benchmarks/programs/grid_search.py ${GRID_SEARCH:-}
-    done
+    if [ "$block" -lt "${GRID_BLOCKS:-$blocks}" ]; then
+        for condition in plain sized shared shared sized plain; do
+            "$condition" benchmarks/programs/grid_search.py ${GRID_SEARCH:-}
+        done
+    fi
     for condition in plain sized sized plain; do
         "$condition" benchmarks/programs/feature_pipeline.py ${FEATURE_PIPELINE:-}
     done
