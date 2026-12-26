@@ -346,6 +346,39 @@ The same goes for `torchrun`. It gives each process `OMP_NUM_THREADS=1`, but onl
 2 processes under `--cpus=2` each had 1 thread without rightthreads, 2 under a plain `rightthreads run` and
 1 with `--workers 2` (`torchrun-plain.txt`, `torchrun-rightthreads.txt` and `torchrun-workers.txt`).
 
+## Kubernetes
+
+rightthreads finds the CPU limit of the container it runs in. A limit of `1500m` gives 2 and one of `500m`
+gives 1. A limit for the whole pod counts too, but containers that share one each find all of it. The
+limit is read once, when rightthreads starts, so a program that is already running does not follow a later
+resize of its container.
+
+A CPU request is no limit. Without a limit the container may use every idle CPU of its node, so
+rightthreads finds all of them. To size the pools for the request, hand it over:
+
+<!-- from: benchmarks/kubernetes_pod.yaml -->
+```yaml
+      resources:
+        requests:
+          cpu: "2"
+      env:
+        - name: RIGHTTHREADS_CPUS
+          valueFrom:
+            resourceFieldRef:
+              resource: requests.cpu
+```
+
+With these lines in a pod that runs `rightthreads run -- python …`, its log is:
+
+<!-- recorded: benchmarks/results/detection-kubernetes.txt -->
+```text
+$ kubectl logs rightthreads-example
+rightthreads: 2 CPUs (RIGHTTHREADS_CPUS is set). Set 8 variables to 2.
+2 threads
+```
+
+Kubernetes rounds a fraction up here, so a request of `1500m` also gives 2.
+
 ## What each library does on its own
 
 Thread counts in a fresh process inside `docker run --cpus=2` on an 8-CPU host, linux/arm64. Each
@@ -471,6 +504,13 @@ Verified:
   case gave the expected count (`detection-cgroup-v2.txt` and `detection-cgroup-v1.txt`). The v1 run
   skipped the cpuset cases, because that kernel has no v1 cpuset controller, and a child quota above its
   parent's, which v1 refuses.
+- Detection in the pods of a small Kubernetes cluster, one arm64 machine with k3s, containerd and cgroup
+  v2, with Kubernetes 1.37.4, 1.35.12 and 1.32.11: limits of 2 CPUs, `1500m` and `500m`, a limit above the
+  CPUs of the node, no limit, a request alone, a privileged container, two containers with limits of their
+  own, `kubectl exec`, and exclusive CPUs from the kubelet's static CPU manager policy. With 1.37.4 and
+  1.35.12 also a limit for the whole pod and a container that was resized while it ran, which 1.32.11 did
+  not accept. Every case gave the expected count (`detection-kubernetes.txt`,
+  `detection-kubernetes-1.35.txt` and `detection-kubernetes-1.32.txt`).
 - Detection in two rented x86-64 containers, one limited by a quota on cgroup v2 and one by a cpuset on
   cgroup v1 (`x86-64-quota.txt` and `x86-64-cpuset.txt`).
 - The test suite passes in Linux containers on Python 3.10 to 3.15, both on arm64 (`linux-tests.txt`) and
@@ -484,7 +524,8 @@ Verified:
 
 Not verified:
 
-- Kubernetes, Podman, gVisor, LXD with lxcfs, and Windows.
+- Kubernetes as a cloud provider runs it, on cgroup v1, or with another container runtime than containerd.
+- Podman, gVisor, LXD with lxcfs, and Windows.
 - TensorFlow with its CUDA libraries, and AMD GPUs. `report` does not hide those.
 - OpenBLAS newer than 0.3.34, which has quota support of its own.
 - Timings of whole programs, and on other machines than the two above.
@@ -494,11 +535,12 @@ slow to answer delays the command by as much.
 
 ## How the recorded files were made
 
-Six scripts in `benchmarks/` wrote the files in `benchmarks/results/`. `record.sh` records the
+Seven scripts in `benchmarks/` wrote the files in `benchmarks/results/`. `record.sh` records the
 container runs, `record_timed.sh` the timed runs, `detection_matrix.sh` checks detection under real
-kernel limits, `test_images.sh` runs the tests in containers, `record_here.sh` records a Linux machine
-without Docker, and `record_macos.sh` records the macOS file. The first four need Linux with Docker, and
-the matrix also needs systemd and sudo.
+kernel limits, `test_images.sh` runs the tests in containers, `kubernetes_matrix.sh` checks detection in
+the pods of a cluster, `record_here.sh` records a Linux machine without Docker, and `record_macos.sh`
+records the macOS file. The first four need Linux with Docker, `detection_matrix.sh` also needs systemd
+and sudo, and `kubernetes_matrix.sh` needs `kubectl` and a cluster.
 
 The x86-64 files come from containers rented at RunPod. The other Linux files come from a QEMU
 virtual machine with Debian 13 on an Apple M2. `environment.txt` lists

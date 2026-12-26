@@ -1,0 +1,24 @@
+# A pod with a CPU request and no limit, which hands its request to rightthreads.
+# benchmarks/kubernetes_matrix.sh runs it.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: rightthreads-example
+spec:
+  restartPolicy: Never
+  containers:
+    - name: main
+      image: python:3.13-slim
+      command: [sh, -c]
+      args:
+        - |
+          pip install -q --root-user-action=ignore --disable-pip-version-check rightthreads
+          exec rightthreads run -- python -c 'import os; print(os.environ["OMP_NUM_THREADS"], "threads")'
+      resources:
+        requests:
+          cpu: "2"
+      env:
+        - name: RIGHTTHREADS_CPUS
+          valueFrom:
+            resourceFieldRef:
+              resource: requests.cpu

@@ -160,6 +160,9 @@ options = rightthreads.ort_session_options()
 session = onnxruntime.InferenceSession(path, sess_options=options)
 ```
 
+In Kubernetes, rightthreads finds the container's CPU limit. A CPU request alone is no limit, so it then
+finds all CPUs of the node. `docs/details.md` shows how to hand the request over in `RIGHTTHREADS_CPUS`.
+
 Child processes inherit the variables, so a program that starts N worker processes runs N pools of full
 size. `--workers N`, or `apply(workers=N)`, gives each pool the CPUs divided by N. This matters most with
 joblib and `torchrun`. On their own both limit the threads of each process they start, but only through
@@ -202,10 +205,11 @@ variable and the remaining rules.
 ## What is verified
 
 Detection has over 200 tests, most of them on fake cgroup trees, and was checked under real limits with
-cgroup v2 and v1. The test suite passes on Python 3.10 to 3.15 in Linux containers, on arm64 and x86-64,
-and on macOS. Every output shown here was recorded by the scripts in `benchmarks/`. Kubernetes and Windows
-are not verified. Besides the timed runs above there is an older set, made on a busy laptop with a limit
-of 2 CPUs. NumPy showed no clear difference there, and PyTorch was slower under rightthreads.
+cgroup v2 and v1, and in the pods of a small Kubernetes cluster. The test suite passes on Python 3.10 to
+3.15 in Linux containers, on arm64 and x86-64, and on macOS. Every output shown here was recorded by the
+scripts in `benchmarks/`. Windows is not verified. Besides the timed runs above there is an older set,
+made on a busy laptop with a limit of 2 CPUs. NumPy showed no clear difference there, and PyTorch was
+slower under rightthreads.
 
 ## Development
 

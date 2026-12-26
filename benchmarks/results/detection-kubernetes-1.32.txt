@@ -1,0 +1,52 @@
+Kubernetes v1.32.11+k3s1, containerd://2.1.5-k3s1.32, kernel 6.12.122+deb13-arm64, arm64, 8 CPUs
+/sys/fs/cgroup is cgroup2fs, CPU manager policy static, image python:3.13-slim
+source in the pods    ec0bb75c3c0494b748c070c07d996aa61316bc4f5303d86609d1bf9852e61637
+source in this folder ec0bb75c3c0494b748c070c07d996aa61316bc4f5303d86609d1bf9852e61637
+
+One container
+ok  expected 8  no resources
+      Usable: 8 CPUs (the whole machine, no lower limit found)
+ok  expected 2  resources: {limits: {cpu: "2"}}
+      Usable: 2 CPUs (cgroup v2 quota of 2 CPUs on a machine with 8)
+ok  expected 2  resources: {limits: {cpu: 1500m}}
+      Usable: 2 CPUs (cgroup v2 quota of 1.5 CPUs, rounded up, on a machine with 8)
+ok  expected 1  resources: {limits: {cpu: 500m}}
+      Usable: 1 CPU (cgroup v2 quota of 0.5 CPUs, rounded up, on a machine with 8)
+ok  expected 8  resources: {limits: {cpu: "16"}, requests: {cpu: 100m}}
+      Usable: 8 CPUs (the whole machine, no lower limit found)
+ok  expected 2  securityContext: {privileged: true}, resources: {limits: {cpu: "2"}}
+      Usable: 2 CPUs (cgroup v2 quota of 2 CPUs on a machine with 8)
+A request is no limit, so all 8 CPUs are expected:
+ok  expected 8  resources: {requests: {cpu: "2"}}
+      Usable: 8 CPUs (the whole machine, no lower limit found)
+The request handed over as the count:
+ok  expected 2  resources: {requests: {cpu: 1500m}}, env: [{name: RIGHTTHREADS_CPUS, valueFrom: {resourceFieldRef: {resource: requests.cpu}}}]
+      Usable: 2 CPUs (RIGHTTHREADS_CPUS is set)
+
+Two containers in one pod
+ok  expected 1  first container resources: {limits: {cpu: "1"}}
+      Usable: 1 CPU (cgroup v2 quota of 1 CPU on a machine with 8)
+ok  expected 2  second container resources: {limits: {cpu: "2"}}
+      Usable: 2 CPUs (cgroup v2 quota of 2 CPUs on a machine with 8)
+
+A limit for the whole pod
+skipped  this cluster takes no resources for a pod
+
+A container that is already running, looked at with kubectl exec
+ok  expected 2  resources: {limits: {cpu: "2"}}
+      Usable: 2 CPUs (cgroup v2 quota of 2 CPUs on a machine with 8)
+skipped  a resize: this cluster does not take one
+
+CPUs of its own, from the static CPU manager policy
+ok  expected 2  resources: {limits: {cpu: "2", memory: 200Mi}}
+      Usable: 2 CPUs (cgroup v2 quota of 2 CPUs on a machine with 8)
+Another pod has the CPUs that are left:
+ok  expected 6  no resources
+      Usable: 6 CPUs (cgroup v2 cpuset on a machine with 8)
+
+The example in docs/details.md, with rightthreads from PyPI
+$ kubectl logs rightthreads-example
+rightthreads: 2 CPUs (RIGHTTHREADS_CPUS is set). Set 8 variables to 2.
+2 threads
+
+every case gave the expected count
